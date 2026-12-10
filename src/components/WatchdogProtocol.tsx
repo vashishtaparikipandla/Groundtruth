@@ -1,35 +1,171 @@
 "use client";
 
-import React, { useState } from "react";
-import { Check, Eye, Shield, Users } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import * as maplibregl from "maplibre-gl";
+import { Check, Eye, MapPin, RotateCcw, Shield, Users } from "lucide-react";
 import { CITIES, CityId, SAMPLE_WATCHDOG_FLAGS, WatchdogFlag } from "@/data/auditRules";
+import { LAKES_COLLECTION, runSpatialAudit } from "@/lib/spatialAudit";
 import { useLanguage } from "@/components/LanguageContext";
 
 interface WatchdogProtocolProps {
   cityId: CityId;
   onChangeCity: (city: CityId) => void;
   flags: WatchdogFlag[];
+  confirmedIds: Record<string, boolean>;
+  hasCustomState: boolean;
   onAddFlag: (flag: WatchdogFlag) => void;
   onConfirmFlag: (id: string) => void;
+  onResetReports: () => void;
 }
 
 export default function WatchdogProtocol({
   cityId,
   onChangeCity,
   flags,
+  confirmedIds,
+  hasCustomState,
   onAddFlag,
   onConfirmFlag,
+  onResetReports,
 }: WatchdogProtocolProps) {
   const city = CITIES[cityId];
   const { t } = useLanguage();
+
+  const cityLakes = useMemo(
+    () =>
+      LAKES_COLLECTION.features.filter(
+        (f) => f.properties.city.toLowerCase() === cityId.toLowerCase()
+      ),
+    [cityId]
+  );
+
+  const defaultPin = useMemo(
+    () => ({ lat: city.hotspots[0].lat, lon: city.hotspots[0].lon }),
+    [city]
+  );
+
+  const [pin, setPin] = useState<{ lat: number; lon: number }>(defaultPin);
+  const [selectedLakeId, setSelectedLakeId] = useState<string>("");
   const [lakeName, setLakeName] = useState("");
   const [surveyRef, setSurveyRef] = useState("");
   const [category, setCategory] = useState<WatchdogFlag["category"]>("FTL / Buffer Construction");
   const [evidenceSummary, setEvidenceSummary] = useState("");
   const [submittedNotice, setSubmittedNotice] = useState(false);
-  const [confirmedIds, setConfirmedIds] = useState<Record<string, boolean>>({});
+
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markerRef = useRef<maplibregl.Marker | null>(null);
 
   const cityFlags = flags.filter((f) => f.city === cityId);
+
+  const updateSpotFromMap = (lon: number, lat: number) => {
+    setPin({ lat, lon });
+    const audit = runSpatialAudit(lon, lat);
+    if (audit.nearestLake && audit.riskLevel !== "outside_mapped") {
+      setLakeName((prev) => (prev.trim() ? prev : audit.nearestLake!.name));
+    }
+  };
+
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+    maplibregl.setWorkerUrl(`${basePath}/maplibre-gl-worker.mjs`);
+
+    const map = new maplibregl.Map({
+      container: mapContainerRef.current,
+      style: {
+        version: 8,
+        sources: {
+          "esri-satellite": {
+            type: "raster",
+            tiles: [
+              "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            ],
+            tileSize: 256,
+            attribution: "&copy; Esri World Imagery",
+          },
+          "jrc-surface-water": {
+            type: "raster",
+            tiles: ["https://storage.googleapis.com/water-world/tiles2024/occurrence/{z}/{x}/{y}.png"],
+            tileSize: 256,
+            attribution: "&copy; EC JRC Water",
+          },
+        },
+        layers: [
+          { id: "esri-sat", type: "raster", source: "esri-satellite" },
+          {
+            id: "jrc-water",
+            type: "raster",
+            source: "jrc-surface-water",
+            paint: { "raster-opacity": 0.5 },
+          },
+        ],
+      },
+      center: [defaultPin.lon, defaultPin.lat],
+      zoom: 13.5,
+      attributionControl: false,
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+    map.on("load", () => {
+      map.addSource("watch-lakes", {
+        type: "geojson",
+        data: LAKES_COLLECTION,
+      });
+      map.addLayer({
+        id: "watch-lakes-fill",
+        type: "fill",
+        source: "watch-lakes",
+        paint: { "fill-color": "#0EA5E9", "fill-opacity": 0.2 },
+      });
+      map.addLayer({
+        id: "watch-lakes-outline",
+        type: "line",
+        source: "watch-lakes",
+        paint: { "line-color": "#38BDF8", "line-width": 2 },
+      });
+    });
+
+    const marker = new maplibregl.Marker({ color: "#DC2626", draggable: true })
+      .setLngLat([defaultPin.lon, defaultPin.lat])
+      .addTo(map);
+
+    marker.on("dragend", () => {
+      const pos = marker.getLngLat();
+      updateSpotFromMap(pos.lng, pos.lat);
+    });
+
+    map.on("click", (ev) => {
+      marker.setLngLat([ev.lngLat.lng, ev.lngLat.lat]);
+      updateSpotFromMap(ev.lngLat.lng, ev.lngLat.lat);
+    });
+
+    mapRef.current = map;
+    markerRef.current = marker;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markerRef.current = null;
+    };
+  }, [defaultPin.lat, defaultPin.lon]);
+
+  const handleSelectLakePreset = (id: string) => {
+    setSelectedLakeId(id);
+    const match = cityLakes.find((l) => l.properties.id === id);
+    if (!match) return;
+    const nextPin = { lat: match.properties.lat, lon: match.properties.lon };
+    setPin(nextPin);
+    setLakeName(match.properties.name);
+    if (markerRef.current) {
+      markerRef.current.setLngLat([nextPin.lon, nextPin.lat]);
+    }
+    if (mapRef.current) {
+      mapRef.current.flyTo({ center: [nextPin.lon, nextPin.lat], zoom: 14, duration: 700 });
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,20 +180,15 @@ export default function WatchdogProtocol({
       observedDate: new Date().toISOString().slice(0, 10),
       evidenceSummary: evidenceSummary.trim(),
       corroborations: 1,
-      lat: city.center[1],
-      lon: city.center[0],
+      lat: Number(pin.lat.toFixed(5)),
+      lon: Number(pin.lon.toFixed(5)),
     };
     onAddFlag(next);
     setLakeName("");
     setSurveyRef("");
     setEvidenceSummary("");
+    setSelectedLakeId("");
     setSubmittedNotice(true);
-  };
-
-  const handleConfirm = (id: string) => {
-    if (confirmedIds[id]) return;
-    setConfirmedIds((prev) => ({ ...prev, [id]: true }));
-    onConfirmFlag(id);
   };
 
   const getLocalizedStatus = (tier: WatchdogFlag["tier"]) => {
@@ -68,12 +199,43 @@ export default function WatchdogProtocol({
 
   return (
     <div className="space-y-12">
-      {/* PRIMARY CENTERPIECE: Report Form + Secondary Community List beside it */}
+      {/* PRIMARY CENTERPIECE: Report Form with Live Map Pin + Secondary Community List */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* CENTERPIECE (Primary Focus): Report Form */}
         <div className="lg:col-span-6 bg-white border border-[rgba(17,22,27,0.14)] rounded-2xl p-6 sm:p-7 shadow-xs">
           <h2 className="type-title text-[#11161B]">{t.watch.formTitle}</h2>
           <p className="type-meta text-[#474F59] mt-2 mb-5">{t.watch.formSub}</p>
+
+          {/* Interactive Map Picker */}
+          <div className="mb-5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="type-meta font-semibold text-[#11161B]">{t.watch.mapPickerLabel}</span>
+              <select
+                aria-label={t.watch.lakePresetPlaceholder}
+                value={selectedLakeId}
+                onChange={(e) => handleSelectLakePreset(e.target.value)}
+                className="min-h-9 rounded-lg border border-[rgba(17,22,27,0.2)] bg-[#FAF8F4] px-2.5 py-1 type-meta text-[#11161B]"
+              >
+                <option value="">{t.watch.lakePresetPlaceholder}</option>
+                {cityLakes.map((lake) => (
+                  <option key={lake.properties.id} value={lake.properties.id}>
+                    {lake.properties.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div
+              ref={mapContainerRef}
+              className="h-52 sm:h-60 w-full rounded-xl overflow-hidden border border-[rgba(17,22,27,0.14)] bg-stone-200"
+            />
+
+            <p className="type-meta text-[#474F59] flex items-center gap-1.5 font-mono">
+              <MapPin className="w-3.5 h-3.5 text-red-600 shrink-0" aria-hidden="true" />
+              <span>
+                {t.watch.pinnedSpotLabel} {pin.lat.toFixed(5)}, {pin.lon.toFixed(5)}
+              </span>
+            </p>
+          </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
@@ -161,7 +323,6 @@ export default function WatchdogProtocol({
               {t.watch.recentHeading(t.cities[cityId].name)}
             </h2>
 
-            {/* Contextual City Filter right where the list changes */}
             <div className="inline-flex rounded-lg border border-[rgba(17,22,27,0.16)] bg-white p-0.5 type-meta">
               {(["hyderabad", "bengaluru"] as CityId[]).map((id) => (
                 <button
@@ -178,7 +339,19 @@ export default function WatchdogProtocol({
             </div>
           </div>
 
-          <p className="type-meta text-[#474F59] mb-5">{t.watch.recentSub}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <p className="type-meta text-[#474F59]">{t.watch.recentSub}</p>
+            {hasCustomState && (
+              <button
+                type="button"
+                onClick={onResetReports}
+                className="inline-flex items-center gap-1 type-meta text-[#474F59] hover:text-[#11161B] underline cursor-pointer shrink-0"
+              >
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                <span>{t.watch.resetReportsBtn}</span>
+              </button>
+            )}
+          </div>
 
           <div className="flex flex-col gap-3.5">
             {cityFlags.map((f) => {
@@ -205,15 +378,18 @@ export default function WatchdogProtocol({
                       {statusLabel}
                     </span>
                   </div>
-                  <p className="type-meta text-[#474F59] mt-2">{f.evidenceSummary}</p>
+                  <p className="type-meta text-[#474F59] mt-2">
+                    {t.watch.sampleSummaries[f.id] ?? f.evidenceSummary}
+                  </p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 type-meta text-[#666E78]">
                     <span className="tabular-nums">
-                      {f.observedDate} · {t.watch.localChecksCount(f.corroborations)}
+                      {f.observedDate} · {t.watch.localChecksCount(f.corroborations)} ·{" "}
+                      {f.lat.toFixed(4)}, {f.lon.toFixed(4)}
                     </span>
                     <button
                       type="button"
                       disabled={isConfirmed}
-                      onClick={() => handleConfirm(f.id)}
+                      onClick={() => onConfirmFlag(f.id)}
                       className="btn-tactile inline-flex items-center gap-1.5 font-semibold text-[#0D5C54] hover:underline disabled:text-[#666E78] disabled:no-underline cursor-pointer py-1"
                     >
                       <Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -227,7 +403,7 @@ export default function WatchdogProtocol({
         </div>
       </div>
 
-      {/* VISUALLY SEPARATE SAFEGUARD BAND (Distinct surface from report workflow) */}
+      {/* VISUALLY SEPARATE SAFEGUARD BAND */}
       <section className="rounded-2xl bg-[#F2EEE6] p-6 sm:p-8">
         <h2 className="type-title text-[#11161B] mb-5">{t.watch.rulesHeading}</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

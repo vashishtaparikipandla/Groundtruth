@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useSyncExternalStore } from "react";
 import { Download, MapPin } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import WatchdogProtocol, { SAMPLE_WATCHDOG_FLAGS } from "@/components/WatchdogProtocol";
@@ -9,31 +9,103 @@ import { LAKES_COLLECTION } from "@/lib/spatialAudit";
 import { useLanguage } from "@/components/LanguageContext";
 import TermTooltip from "@/components/TermTooltip";
 
+const STORAGE_FLAGS_KEY = "groundtruth_watch_flags_v1";
+const STORAGE_CONFIRMS_KEY = "groundtruth_watch_confirms_v1";
+const STORAGE_CITY_KEY = "groundtruth_watch_city_v1";
+const LOCAL_EVENT = "groundtruth-watch-storage";
+
+function subscribeLocalStorage(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(LOCAL_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(LOCAL_EVENT, callback);
+  };
+}
+
+function writeStorage(key: string, value: string | null) {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+    window.dispatchEvent(new Event(LOCAL_EVENT));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function WatchPage() {
   const { t } = useLanguage();
-  const [cityId, setCityId] = useState<CityId>("hyderabad");
-  const [flags, setFlags] = useState<WatchdogFlag[]>(SAMPLE_WATCHDOG_FLAGS);
+
+  const rawCity = useSyncExternalStore(
+    subscribeLocalStorage,
+    () => window.localStorage.getItem(STORAGE_CITY_KEY),
+    () => null
+  );
+  const cityId: CityId = rawCity === "bengaluru" ? "bengaluru" : "hyderabad";
+
+  const rawFlags = useSyncExternalStore(
+    subscribeLocalStorage,
+    () => window.localStorage.getItem(STORAGE_FLAGS_KEY),
+    () => null
+  );
+  const flags: WatchdogFlag[] = React.useMemo(() => {
+    if (!rawFlags) return SAMPLE_WATCHDOG_FLAGS;
+    try {
+      const parsed = JSON.parse(rawFlags) as WatchdogFlag[];
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : SAMPLE_WATCHDOG_FLAGS;
+    } catch {
+      return SAMPLE_WATCHDOG_FLAGS;
+    }
+  }, [rawFlags]);
+
+  const rawConfirms = useSyncExternalStore(
+    subscribeLocalStorage,
+    () => window.localStorage.getItem(STORAGE_CONFIRMS_KEY),
+    () => null
+  );
+  const confirmedIds: Record<string, boolean> = React.useMemo(() => {
+    if (!rawConfirms) return {};
+    try {
+      const parsed = JSON.parse(rawConfirms) as Record<string, boolean>;
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }, [rawConfirms]);
+
+  const setCityId = (nextCity: CityId) => {
+    writeStorage(STORAGE_CITY_KEY, nextCity);
+  };
 
   const handleAddFlag = (next: WatchdogFlag) => {
-    setFlags((prev) => [next, ...prev]);
+    writeStorage(STORAGE_FLAGS_KEY, JSON.stringify([next, ...flags]));
   };
 
   const handleConfirmFlag = (id: string) => {
-    setFlags((prev) =>
-      prev.map((f) => {
-        if (f.id !== id) return f;
-        const count = f.corroborations + 1;
-        return {
-          ...f,
-          corroborations: count,
-          tier:
-            count >= 2 && f.tier === "Tier 3: Unverified Citizen Flag"
-              ? "Tier 3: Steward-Corroborated (2+ Reviews)"
-              : f.tier,
-        };
-      })
-    );
+    if (confirmedIds[id]) return;
+    writeStorage(STORAGE_CONFIRMS_KEY, JSON.stringify({ ...confirmedIds, [id]: true }));
+    const updated = flags.map((f) => {
+      if (f.id !== id) return f;
+      const count = f.corroborations + 1;
+      return {
+        ...f,
+        corroborations: count,
+        tier:
+          count >= 2 && f.tier === "Tier 3: Unverified Citizen Flag"
+            ? ("Tier 3: Steward-Corroborated (2+ Reviews)" as const)
+            : f.tier,
+      };
+    });
+    writeStorage(STORAGE_FLAGS_KEY, JSON.stringify(updated));
   };
+
+  const handleResetReports = () => {
+    writeStorage(STORAGE_FLAGS_KEY, null);
+    writeStorage(STORAGE_CONFIRMS_KEY, null);
+  };
+
+  const hasCustomState =
+    flags.length !== SAMPLE_WATCHDOG_FLAGS.length || Object.keys(confirmedIds).length > 0;
 
   const downloadDataset = () => {
     const blob = new Blob([JSON.stringify(LAKES_COLLECTION, null, 2)], {
@@ -62,7 +134,7 @@ export default function WatchPage() {
           status: f.tier,
           observedDate: f.observedDate,
           localConfirmations: f.corroborations,
-          evidenceSummary: f.evidenceSummary,
+          evidenceSummary: t.watch.sampleSummaries[f.id] ?? f.evidenceSummary,
         },
         geometry: { type: "Point", coordinates: [f.lon, f.lat] },
       })),
@@ -89,11 +161,15 @@ export default function WatchPage() {
         </div>
 
         <WatchdogProtocol
+          key={cityId}
           cityId={cityId}
           onChangeCity={setCityId}
           flags={flags}
+          confirmedIds={confirmedIds}
+          hasCustomState={hasCustomState}
           onAddFlag={handleAddFlag}
           onConfirmFlag={handleConfirmFlag}
+          onResetReports={handleResetReports}
         />
 
         {/* Visual Preview of Evidence Packet + Clear Tooltipped Exports */}
@@ -103,7 +179,7 @@ export default function WatchPage() {
             <p className="mt-2.5 type-body text-[#474F59]">{t.watch.exportSectionSub}</p>
 
             <p className="mt-3 type-meta text-[#474F59]">
-              Formats explained:{" "}
+              {t.watch.formatsExplained}{" "}
               <TermTooltip term={t.terms.kmlLabel} explanation={t.terms.kmlTip} />{" "}
               &amp;{" "}
               <TermTooltip term={t.terms.geojsonLabel} explanation={t.terms.geojsonTip} />
@@ -144,10 +220,11 @@ export default function WatchPage() {
                   <strong>{sampleFlag.lakeName}</strong> ({sampleFlag.surveyRef})
                 </span>
               </div>
-              <p className="text-stone-300">{sampleFlag.evidenceSummary}</p>
+              <p className="text-stone-300">
+                {t.watch.sampleSummaries[sampleFlag.id] ?? sampleFlag.evidenceSummary}
+              </p>
               <p className="text-stone-400 font-mono">
-                Source: EC JRC Water (1984–2024) + {sampleFlag.corroborations} local checks ·
-                Personal names: none
+                {t.watch.sampleMetaLine(sampleFlag.corroborations)}
               </p>
             </div>
           </div>

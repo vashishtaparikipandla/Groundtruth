@@ -25,13 +25,41 @@ export default function SiteHeader({ overlay = false }: { overlay?: boolean }) {
             overlay ? "text-white" : "text-[#11161B]"
           }`}
         >
-          <span
-            className={`hidden sm:inline-flex w-7 h-7 rounded-md items-center justify-center font-sans text-[11px] font-bold ${
-              overlay ? "bg-white text-[#11161B]" : "bg-[#0D5C54] text-white"
-            }`}
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 28 28"
+            fill="none"
+            aria-hidden="true"
+            className="hidden sm:block shrink-0"
           >
-            GT
-          </span>
+            <rect
+              x="1.5"
+              y="1.5"
+              width="25"
+              height="25"
+              rx="5"
+              fill={overlay ? "rgba(250,248,244,0.12)" : "#FAF8F4"}
+              stroke={overlay ? "#FAF8F4" : "#0D5C54"}
+              strokeWidth="1.75"
+            />
+            <path
+              d="M9.5 2V13.5M18.5 2V15M2 8.5H26"
+              stroke={overlay ? "rgba(250,248,244,0.55)" : "#B45309"}
+              strokeWidth="1.35"
+            />
+            <path
+              d="M2 14.5C6.5 11.8 11.5 12.2 15.5 14.6C19 16.7 22.8 16.5 26 14.3"
+              stroke={overlay ? "#5EEAD4" : "#0D5C54"}
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M2.5 19.5H25.5M2.5 23H25.5"
+              stroke={overlay ? "rgba(94,234,212,0.75)" : "#0D5C54"}
+              strokeWidth="1.5"
+            />
+          </svg>
           <span>{t.brand}</span>
         </Link>
 

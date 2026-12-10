@@ -57,7 +57,7 @@ export function parseCoordinatesInput(raw: string): { lat: number; lon: number }
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
-  const match = trimmed.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  const match = trimmed.match(/(?:^|[^\d.])(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
   if (!match) return null;
 
   const lat = Number.parseFloat(match[1]);

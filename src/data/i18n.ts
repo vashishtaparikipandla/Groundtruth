@@ -186,6 +186,13 @@ export interface CopyBundle {
     samplePacketTitle: string;
     downloadGeoJsonBtn: (count: number) => string;
     downloadReportsBtn: string;
+    mapPickerLabel: string;
+    lakePresetPlaceholder: string;
+    pinnedSpotLabel: string;
+    resetReportsBtn: string;
+    formatsExplained: string;
+    sampleMetaLine: (checks: number) => string;
+    sampleSummaries: Record<string, string>;
   };
 }
 
@@ -457,6 +464,23 @@ export const COPY: Record<LangCode, CopyBundle> = {
       samplePacketTitle: "Sample Open Evidence Packet (Zero Personal Data)",
       downloadGeoJsonBtn: (count) => `Download ${count} lake outlines`,
       downloadReportsBtn: "Download community reports",
+      mapPickerLabel: "Pin exact spot on the lake map (or choose a lake)",
+      lakePresetPlaceholder: "Jump to a mapped lake…",
+      pinnedSpotLabel: "Pinned location:",
+      resetReportsBtn: "Reset local reports",
+      formatsExplained: "Formats explained:",
+      sampleMetaLine: (checks) =>
+        `Source: EC JRC Water (1984–2024) + ${checks} local checks · Personal names: none`,
+      sampleSummaries: {
+        "WF-HYD-01":
+          "Historical JRC water occurrence shows seasonal inundation along north-eastern margin where fresh earth-filling is visible.",
+        "WF-HYD-02":
+          "Geotagged boundary photos cross-checked by 2 RWA stewards against HMDA FTL notification perimeter.",
+        "WF-BLR-01":
+          "Inflow drain corridor narrows within 50m primary Rajakaluve centerline; visible on satellite & citizen geotags.",
+        "WF-BLR-02":
+          "Single geotagged photo submitted; awaiting 2nd independent steward verification against KTCDA buffer.",
+      },
     },
   },
 
@@ -713,6 +737,23 @@ export const COPY: Record<LangCode, CopyBundle> = {
       samplePacketTitle: "నమూనా సాక్ష్య ప్యాకెట్ (వ్యక్తిగత వివరాలు లేవు)",
       downloadGeoJsonBtn: (count) => `${count} చెరువుల హద్దులు`,
       downloadReportsBtn: "కమ్యూనిటీ రిపోర్టులు",
+      mapPickerLabel: "మ్యాప్‌పై కచ్చితమైన చోటు ఎంచుకోండి (లేదా చెరువు ఎంచుకోండి)",
+      lakePresetPlaceholder: "గుర్తించిన చెరువును ఎంచుకోండి…",
+      pinnedSpotLabel: "ఎంచుకున్న స్థలం:",
+      resetReportsBtn: "స్థానిక రిపోర్టులు రీసెట్ చేయండి",
+      formatsExplained: "ఫార్మాట్ వివరాలు:",
+      sampleMetaLine: (checks) =>
+        `మూలం: EC JRC నీటి చరిత్ర (1984–2024) + ${checks} స్థానిక తనిఖీలు · వ్యక్తుల పేర్లు: లేవు`,
+      sampleSummaries: {
+        "WF-HYD-01":
+          "ఈశాన్య అంచున గత 40 ఏళ్ల శాటిలైట్‌లో నీరు ఉన్నట్లు కనిపిస్తోంది; ప్రస్తుతం కొత్త మట్టి పోసినట్లు గుర్తించారు.",
+        "WF-HYD-02":
+          "ఇద్దరు RWA స్థానికులు HMDA FTL సరిహద్దుతో సరిపోల్చి జియోట్యాగ్ ఫోటోలు నమోదు చేశారు.",
+        "WF-BLR-01":
+          "ప్రధాన రాజకాలువ 50మీ పరిధిలో నీటి ప్రవాహ మార్గం తగ్గినట్లు శాటిలైట్ మరియు స్థానిక ఫోటోలలో కనిపించింది.",
+        "WF-BLR-02":
+          "ఒక స్థానిక ఫోటో నమోదైంది; KTCDA బఫర్‌తో సరిపోల్చడానికి రెండో స్థానిక తనిఖీ కోసం వేచి ఉంది.",
+      },
     },
   },
 
@@ -968,6 +1009,23 @@ export const COPY: Record<LangCode, CopyBundle> = {
       samplePacketTitle: "ನಮೂನೆ ಸಾಕ್ಷ್ಯ ಪ್ಯಾಕೆಟ್ (ಖಾಸಗಿ ಮಾಹಿತಿ ಇಲ್ಲ)",
       downloadGeoJsonBtn: (count) => `${count} ಕೆರೆ ಗಡಿಗಳು`,
       downloadReportsBtn: "ಸಮುದಾಯ ವರದಿಗಳು",
+      mapPickerLabel: "ನಕ್ಷೆಯಲ್ಲಿ ನಿಖರ ಸ್ಥಳ ಗುರುತಿಸಿ (ಅಥವಾ ಕೆರೆ ಆಯ್ಕೆಮಾಡಿ)",
+      lakePresetPlaceholder: "ಗುರುತಿಸಿದ ಕೆರೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ…",
+      pinnedSpotLabel: "ಗುರುತಿಸಿದ ಸ್ಥಳ:",
+      resetReportsBtn: "ಸ್ಥಳೀಯ ವರದಿಗಳನ್ನು ಮರುಹೊಂದಿಸಿ",
+      formatsExplained: "ಫಾರ್ಮ್ಯಾಟ್ ವಿವರಣೆ:",
+      sampleMetaLine: (checks) =>
+        `ಮೂಲ: EC JRC ನೀರು (1984–2024) + ${checks} ಸ್ಥಳೀಯ ಪರಿಶೀಲನೆಗಳು · ಖಾಸಗಿ ಹೆಸರುಗಳು: ಇಲ್ಲ`,
+      sampleSummaries: {
+        "WF-HYD-01":
+          "ಈಶಾನ್ಯ ಅಂಚಿನಲ್ಲಿ ಹಳೆಯ JRC ಉಪಗ್ರಹ ಚಿತ್ರದಲ್ಲಿ ನೀರು ಕಂಡುಬಂದಿದ್ದು, ಈಗ ಹೊಸ ಮಣ್ಣು ಸುರಿದಿರುವುದು ಕಾಣುತ್ತಿದೆ.",
+        "WF-HYD-02":
+          "ಇಬ್ಬರು RWA ಸದಸ್ಯರು HMDA FTL ಗಡಿಯೊಂದಿಗೆ ಜಿಯೋಟ್ಯಾಗ್ ಫೋಟೋಗಳನ್ನು ಪರಿಶೀಲಿಸಿದ್ದಾರೆ.",
+        "WF-BLR-01":
+          "ಪ್ರಾಥಮಿಕ ರಾಜಕಾಲುವೆ 50 ಮೀ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಒಳಹರಿವು ಕಾಲುವೆ ಕಿರಿದಾಗಿರುವುದು ಉಪಗ್ರಹ ಮತ್ತು ಸ್ಥಳೀಯ ಚಿತ್ರಗಳಲ್ಲಿ ಕಂಡಿದೆ.",
+        "WF-BLR-02":
+          "ಒಂದು ಸ್ಥಳೀಯ ಫೋಟೋ ಸಲ್ಲಿಕೆಯಾಗಿದೆ; KTCDA ಬಫರ್‌ಗಾಗಿ ಎರಡನೇ ಸ್ಥಳೀಯ ಪರಿಶೀಲನೆ ಬಾಕಿ ಇದೆ.",
+      },
     },
   },
 
@@ -1223,6 +1281,23 @@ export const COPY: Record<LangCode, CopyBundle> = {
       samplePacketTitle: "नमूना प्रमाण पैकेट (कोई निजी डेटा नहीं)",
       downloadGeoJsonBtn: (count) => `${count} झील सीमाएँ डाउनलोड`,
       downloadReportsBtn: "सामुदायिक रिपोर्ट डाउनलोड",
+      mapPickerLabel: "मैप पर सही जगह पिन करें (या झील चुनें)",
+      lakePresetPlaceholder: "चिह्नित झील चुनें…",
+      pinnedSpotLabel: "पिन की गई जगह:",
+      resetReportsBtn: "स्थानीय रिपोर्ट रीसेट करें",
+      formatsExplained: "फ़ॉर्मैट समझें:",
+      sampleMetaLine: (checks) =>
+        `स्रोत: EC JRC पानी (1984–2024) + ${checks} स्थानीय पुष्टि · कोई निजी नाम नहीं`,
+      sampleSummaries: {
+        "WF-HYD-01":
+          "उत्तर-पूर्वी किनारे पर पुराने JRC उपग्रह डेटा में मौसमी पानी दिखा है जहाँ अब नई मिट्टी भरी दिख रही है।",
+        "WF-HYD-02":
+          "2 स्थानीय RWA सदस्यों ने HMDA FTL सीमा से जियोटैग फ़ोटो का मिलान किया है।",
+        "WF-BLR-01":
+          "मुख्य राजकालुवे की 50 मीटर सीमा के भीतर नाला संकरा होता दिख रहा है—उपग्रह और स्थानीय फ़ोटो में स्पष्ट।",
+        "WF-BLR-02":
+          "एक स्थानीय फ़ोटो दर्ज हुई है; KTCDA बफ़र मिलान के लिए दूसरी स्थानीय पुष्टि बाकी है।",
+      },
     },
   },
 };
