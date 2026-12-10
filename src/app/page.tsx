@@ -8,10 +8,12 @@ import { useLanguage } from "@/components/LanguageContext";
 import { StoryIllustration } from "@/components/StoryIllustrations";
 import TermTooltip from "@/components/TermTooltip";
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 const SCENE_IMAGES = [
-  "/images/hero-lake.jpg",
-  "/images/hero-drain.jpg",
-  "/images/hero-story.jpg",
+  `${BASE_PATH}/images/hero-lake.jpg`,
+  `${BASE_PATH}/images/hero-drain.jpg`,
+  `${BASE_PATH}/images/hero-story.jpg`,
 ];
 
 export default function HomePage() {

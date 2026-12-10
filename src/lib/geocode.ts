@@ -1,5 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
 import lakesRaw from "@/data/lakes.json";
+
+export interface GeocodeSuggestion {
+  label: string;
+  lat: number;
+  lon: number;
+  source: string;
+}
 
 interface LocalFeature {
   properties: {
@@ -24,16 +30,18 @@ const LOCAL_NEIGHBORHOODS = [
   { name: "Hebbal, Bengaluru, Karnataka", lat: 13.0358, lon: 77.597 },
 ];
 
-export async function GET(req: NextRequest) {
-  const q = req.nextUrl.searchParams.get("q")?.trim() ?? "";
-  if (q.length < 2) {
-    return NextResponse.json({ results: [] });
-  }
+/**
+ * Resolves area names, local lakes, and Indian neighborhoods entirely in the browser
+ * via local GeoJSON lookup plus Nominatim OpenStreetMap CORS search.
+ */
+export async function searchLocations(rawQuery: string): Promise<GeocodeSuggestion[]> {
+  const q = rawQuery.trim();
+  if (q.length < 2) return [];
 
   const qLower = q.toLowerCase();
   const lakeFeatures = (lakesRaw as unknown as { features: LocalFeature[] }).features;
 
-  const localMatches = [
+  const localMatches: GeocodeSuggestion[] = [
     ...lakeFeatures
       .filter(
         (f) =>
@@ -59,25 +67,21 @@ export async function GET(req: NextRequest) {
       `${q}, India`
     )}&format=json&limit=5`;
     const res = await fetch(url, {
-      headers: {
-        "User-Agent": "GroundTruth-CivicAudit/0.2 (https://github.com/vashishtaparikipandla/Groundtruth)",
-      },
       signal: AbortSignal.timeout(4500),
     });
     if (res.ok) {
       const data = (await res.json()) as { display_name: string; lat: string; lon: string }[];
-      const remote = data.map((d) => ({
+      const remote: GeocodeSuggestion[] = data.map((d) => ({
         label: d.display_name,
         lat: Number.parseFloat(d.lat),
         lon: Number.parseFloat(d.lon),
         source: "OpenStreetMap",
       }));
-      const combined = [...localMatches, ...remote].slice(0, 6);
-      return NextResponse.json({ results: combined });
+      return [...localMatches, ...remote].slice(0, 6);
     }
   } catch {
     // Graceful fallback to local matches if offline or Nominatim throttled
   }
 
-  return NextResponse.json({ results: localMatches });
+  return localMatches;
 }

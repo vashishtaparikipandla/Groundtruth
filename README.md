@@ -30,9 +30,10 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. Ready for zero-config Next.js deployment on Vercel (`npm run build`).
+Open `http://localhost:3000`. Runs 100% client-side (`output: "export"`) with zero backend server, ready for GitHub Pages.
 
 - **Repository:** [github.com/vashishtaparikipandla/Groundtruth](https://github.com/vashishtaparikipandla/Groundtruth)
+- **Live Site (GitHub Pages):** [vashishtaparikipandla.github.io/Groundtruth](https://vashishtaparikipandla.github.io/Groundtruth/)
 
 ## License
 

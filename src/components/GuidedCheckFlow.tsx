@@ -24,18 +24,12 @@ import {
   parseCoordinatesInput,
   runSpatialAudit,
 } from "@/lib/spatialAudit";
+import { GeocodeSuggestion, searchLocations } from "@/lib/geocode";
 import { useLanguage } from "@/components/LanguageContext";
 import TermTooltip from "@/components/TermTooltip";
 
 type Step = "locate" | "map" | "papers" | "verdict";
 type AnswerState = "pass" | "fail" | "unchecked";
-
-interface GeocodeSuggestion {
-  label: string;
-  lat: number;
-  lon: number;
-  source: string;
-}
 
 const RISK_STYLES: Record<SpatialAuditResult["riskLevel"], { pill: string; bg: string }> = {
   inside_ftl: { pill: "bg-red-700 text-white", bg: "bg-red-50/75" },
@@ -106,7 +100,8 @@ export default function GuidedCheckFlow() {
     if (!mapVisible || !mapContainerRef.current) return;
     if (mapRef.current) return;
 
-    maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+    maplibregl.setWorkerUrl(`${basePath}/maplibre-gl-worker.mjs`);
 
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
@@ -297,13 +292,12 @@ export default function GuidedCheckFlow() {
 
     setSearching(true);
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(query.trim())}`);
-      const data = (await res.json()) as { results: GeocodeSuggestion[] };
-      if (!data.results || data.results.length === 0) {
+      const results = await searchLocations(query);
+      if (results.length === 0) {
         setSearchError(t.check.step1Hint);
         setSuggestions([]);
       } else {
-        setSuggestions(data.results);
+        setSuggestions(results);
       }
     } catch {
       setSearchError(t.check.step1Hint);

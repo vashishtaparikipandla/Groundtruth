@@ -61,7 +61,7 @@ export default function SiteHeader({ overlay = false }: { overlay?: boolean }) {
             className={
               overlay
                 ? "text-white/85 hover:text-white transition-colors"
-                : pathname === "/watch"
+                : pathname?.startsWith("/watch")
                 ? "text-[#0D5C54] font-semibold"
                 : "text-[#474F59] hover:text-[#11161B] transition-colors"
             }
