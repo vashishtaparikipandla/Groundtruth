@@ -13,11 +13,11 @@
 
 - **Story-First Multilingual Interface (`English | తెలుగు | ಕನ್ನಡ | हिन्दी`):** Guides families in plain language with contextual hover/tap tooltips for technical terms (`FTL`, `Buffer Zone`, `EC`, `Rajakaluve`, `KML`, `GeoJSON`).
 - **Spatial & 40-Year Water History Audit (`MapLibre GL JS` + `Turf.js` + `EC JRC`):**
-  - Renders **34 OpenStreetMap lake perimeters** across **Hyderabad (Telangana)** and **Bengaluru (Karnataka)** alongside statutory **no-build buffer rings**.
+  - Renders **34 OpenStreetMap lake perimeters** across **Hyderabad (Telangana)** and **Bengaluru (Karnataka)** alongside statutory **no-build buffer rings**, **plus** automatic **Universal Pan-India 40-Year Satellite Mode** (`Pallikaranai Marsh, Chennai`, `Powai Lake, Mumbai`, `Pashan Lake, Pune`, or any searched Indian city) and a **client-side `.geojson` custom watershed loader** so civic groups in any town can test local boundaries in the browser.
   - Overlays **European Commission JRC Global Surface Water (1984–2024)** raster occurrence tiles directly onto Esri satellite imagery.
   - Supports **client-side area/lake search** (`Nominatim` CORS + local lake index), pasted Google Maps links or coordinates, and pin-drop distance calculation in meters.
-- **"Before You Hand Over Money" 6-Step Advance Audit:**
-  - Single-question-at-a-time workflow covering documented loopholes in **Telangana (`Bhu Bharati`, `IGRS 22A`, `HMDA Lakes`)** and **Karnataka (`Kaveri 2.0` civil-court gap, `Dishaank`, `Bhoomi`, `Mojini 11-E`)**, running **100% client-side** with WhatsApp summary copy and JSON/KML export.
+- **"Before You Hand Over Money" 6-Step Advance Audit + Local Paper/EC Red-Flag Scanner:**
+  - Single-question-at-a-time workflow covering documented loopholes in **Telangana (`Bhu Bharati`, `IGRS 22A`, `HMDA Lakes`)**, **Karnataka (`Kaveri 2.0` civil-court gap, `Dishaank`, `Bhoomi`, `Mojini 11-E`)**, and Pan-India state registries, paired with a **zero-upload EC/deed text scanner** flagging outdated years, short EC spans, `22A`, `FTL`, `GPA`, and court stays (`src/lib/documentScanner.ts`), WhatsApp summary copy, and **`.json` + `.kml` (Google Earth)** exports.
 - **Protect Local Lakes (`/watch`):**
   - Interactive lake map picker + observation form persisted locally in browser storage (`localStorage`), contextual city feed, 3 anti-defamation safeguards, and open **GeoJSON** evidence downloads.
 

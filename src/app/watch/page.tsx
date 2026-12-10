@@ -229,6 +229,18 @@ export default function WatchPage() {
             </div>
           </div>
         </section>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-2 type-meta text-[#666E78]">
+          <span>{t.home.footerRight}</span>
+          <a
+            href="https://github.com/vashishtaparikipandla/Groundtruth#spatial-methodology--known-limitations"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-[#11161B]"
+          >
+            {t.check.methodologyLink}
+          </a>
+        </div>
       </main>
     </div>
   );

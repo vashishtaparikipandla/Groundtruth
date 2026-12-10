@@ -1,6 +1,8 @@
 import {
   booleanPointInPolygon,
   buffer,
+  centerOfMass,
+  distance,
   lineString,
   point,
   pointToLineDistance,
@@ -38,16 +40,127 @@ export const LAKES_COLLECTION = lakesRaw as unknown as FeatureCollection<
 >;
 
 export type SpatialRiskLevel = "inside_ftl" | "inside_buffer" | "watch_zone" | "outside_mapped";
+export type AuditRegionId = "hyderabad" | "bengaluru" | "universal";
 
 export interface SpatialAuditResult {
   lon: number;
   lat: number;
+  regionDetected: AuditRegionId;
   riskLevel: SpatialRiskLevel;
   nearestLake: LakeProperties | null;
   distanceMeters: number | null;
   bufferMeters: number;
   mappedLakeCount: number;
+  customLakeCount: number;
   statutoryRule: string;
+}
+
+const HYD_ANCHOR = point([78.44, 17.435]);
+const BLR_ANCHOR = point([77.63, 12.96]);
+
+/**
+ * Classifies whether a coordinate sits inside the Hyderabad (~65 km) or Bengaluru (~65 km)
+ * pilot zones, or anywhere else globally ("universal" 40-year satellite mode).
+ */
+export function detectAuditRegion(lon: number, lat: number): AuditRegionId {
+  const pt = point([lon, lat]);
+  const dHyd = distance(pt, HYD_ANCHOR, { units: "kilometers" });
+  if (dHyd <= 65) return "hyderabad";
+  const dBlr = distance(pt, BLR_ANCHOR, { units: "kilometers" });
+  if (dBlr <= 65) return "bengaluru";
+  return "universal";
+}
+
+/**
+ * Parses a user-supplied GeoJSON waterbody/watershed file completely client-side so
+ * RWA volunteers and civic researchers in any city can test local boundaries.
+ */
+export function parseCustomGeoJSON(rawText: string): { features: LakeFeature[]; error?: string } {
+  try {
+    const parsed = JSON.parse(rawText) as {
+      type?: string;
+      features?: unknown[];
+      geometry?: { type?: string; coordinates?: unknown };
+      properties?: Record<string, unknown>;
+    };
+
+    const rawFeatures: Array<{
+      geometry?: { type?: string; coordinates?: unknown };
+      properties?: Record<string, unknown>;
+    }> = [];
+
+    if (parsed.type === "FeatureCollection" && Array.isArray(parsed.features)) {
+      for (const item of parsed.features) {
+        if (item && typeof item === "object") {
+          rawFeatures.push(item as { geometry?: { type?: string; coordinates?: unknown }; properties?: Record<string, unknown> });
+        }
+      }
+    } else if (parsed.type === "Feature" && parsed.geometry) {
+      rawFeatures.push(parsed);
+    } else if (parsed.type === "Polygon" || parsed.type === "MultiPolygon") {
+      rawFeatures.push({ geometry: parsed as { type: string; coordinates: unknown }, properties: {} });
+    } else {
+      return { features: [], error: "Unsupported GeoJSON root type." };
+    }
+
+    const valid: LakeFeature[] = [];
+    for (let idx = 0; idx < rawFeatures.length; idx++) {
+      const f = rawFeatures[idx];
+      if (
+        !f.geometry ||
+        (f.geometry.type !== "Polygon" && f.geometry.type !== "MultiPolygon") ||
+        !f.geometry.coordinates
+      ) {
+        continue;
+      }
+
+      const props = f.properties ?? {};
+      const rawName =
+        (typeof props.name === "string" && props.name) ||
+        (typeof props.LAKE_NAME === "string" && props.LAKE_NAME) ||
+        (typeof props.title === "string" && props.title) ||
+        `Custom Boundary #${valid.length + 1}`;
+      const rawBuf =
+        typeof props.bufferMeters === "number" && props.bufferMeters > 0
+          ? props.bufferMeters
+          : 30;
+
+      const geomFeature = {
+        type: "Feature" as const,
+        geometry: f.geometry as Polygon | MultiPolygon,
+        properties: {},
+      };
+      const com = centerOfMass(geomFeature);
+      const [lon, lat] = com.geometry.coordinates;
+
+      valid.push({
+        type: "Feature",
+        geometry: f.geometry as Polygon | MultiPolygon,
+        properties: {
+          id: `custom-${idx + 1}`,
+          name: rawName,
+          city: typeof props.city === "string" ? props.city : "Custom City",
+          state: typeof props.state === "string" ? props.state : "User Layer",
+          rule:
+            typeof props.rule === "string"
+              ? props.rule
+              : "User-loaded local boundary (default 30 m buffer)",
+          bufferMeters: rawBuf,
+          lat: Number(lat.toFixed(5)),
+          lon: Number(lon.toFixed(5)),
+          source: "User-Loaded GeoJSON",
+        },
+      });
+    }
+
+    if (valid.length === 0) {
+      return { features: [], error: "No Polygon or MultiPolygon boundaries found in file." };
+    }
+
+    return { features: valid };
+  } catch {
+    return { features: [], error: "Invalid JSON file." };
+  }
 }
 
 /**
@@ -97,22 +210,31 @@ function distanceToBoundaryMeters(lon: number, lat: number, feature: LakeFeature
   return Math.round(km * 1000);
 }
 
-export function runSpatialAudit(lon: number, lat: number): SpatialAuditResult {
+export function runSpatialAudit(
+  lon: number,
+  lat: number,
+  extraLakes: LakeFeature[] = []
+): SpatialAuditResult {
   const pt = point([lon, lat]);
-  const mappedLakeCount = LAKES_COLLECTION.features.length;
+  const allLakes = [...LAKES_COLLECTION.features, ...extraLakes];
+  const mappedLakeCount = allLakes.length;
+  const customLakeCount = extraLakes.length;
+  const regionDetected = detectAuditRegion(lon, lat);
   let nearest: LakeFeature | null = null;
   let minDistance = Number.POSITIVE_INFINITY;
 
-  for (const lake of LAKES_COLLECTION.features) {
+  for (const lake of allLakes) {
     if (booleanPointInPolygon(pt, lake)) {
       return {
         lon,
         lat,
+        regionDetected,
         riskLevel: "inside_ftl",
         nearestLake: lake.properties,
         distanceMeters: 0,
         bufferMeters: lake.properties.bufferMeters || 30,
         mappedLakeCount,
+        customLakeCount,
         statutoryRule: lake.properties.rule,
       };
     }
@@ -128,11 +250,13 @@ export function runSpatialAudit(lon: number, lat: number): SpatialAuditResult {
     return {
       lon,
       lat,
+      regionDetected,
       riskLevel: "outside_mapped",
       nearestLake: null,
       distanceMeters: null,
       bufferMeters: 30,
       mappedLakeCount,
+      customLakeCount,
       statutoryRule: "Official state portal",
     };
   }
@@ -143,11 +267,13 @@ export function runSpatialAudit(lon: number, lat: number): SpatialAuditResult {
     return {
       lon,
       lat,
+      regionDetected,
       riskLevel: "inside_buffer",
       nearestLake: nearest.properties,
       distanceMeters: minDistance,
       bufferMeters,
       mappedLakeCount,
+      customLakeCount,
       statutoryRule: nearest.properties.rule,
     };
   }
@@ -156,11 +282,13 @@ export function runSpatialAudit(lon: number, lat: number): SpatialAuditResult {
     return {
       lon,
       lat,
+      regionDetected,
       riskLevel: "watch_zone",
       nearestLake: nearest.properties,
       distanceMeters: minDistance,
       bufferMeters,
       mappedLakeCount,
+      customLakeCount,
       statutoryRule: nearest.properties.rule,
     };
   }
@@ -168,18 +296,20 @@ export function runSpatialAudit(lon: number, lat: number): SpatialAuditResult {
   return {
     lon,
     lat,
+    regionDetected,
     riskLevel: "outside_mapped",
     nearestLake: nearest.properties,
     distanceMeters: minDistance,
     bufferMeters,
     mappedLakeCount,
+    customLakeCount,
     statutoryRule: nearest.properties.rule,
   };
 }
 
-export function buildLakeBuffersGeoJSON(): FeatureCollection {
+export function buildLakeBuffersGeoJSON(extraLakes: LakeFeature[] = []): FeatureCollection {
   const buffered: Feature[] = [];
-  for (const lake of LAKES_COLLECTION.features) {
+  for (const lake of [...LAKES_COLLECTION.features, ...extraLakes]) {
     const meters = lake.properties.bufferMeters || 30;
     const b = buffer(lake, meters / 1000, { units: "kilometers" });
     if (b) {

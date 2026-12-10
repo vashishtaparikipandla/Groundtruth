@@ -1,4 +1,4 @@
-import { CityId } from "@/data/auditRules";
+import { RegionId } from "@/data/auditRules";
 
 export type LangCode = "en" | "te" | "kn" | "hi";
 
@@ -14,7 +14,7 @@ export interface LocalizedQuestion {
   title: string;
   whyItMatters: string;
   loopholeExposed: string;
-  stateNote: Record<CityId, string>;
+  stateNote: Record<RegionId, string>;
 }
 
 export interface CopyBundle {
@@ -39,7 +39,7 @@ export interface CopyBundle {
     geojsonLabel: string;
     geojsonTip: string;
   };
-  cities: Record<CityId, { name: string; state: string }>;
+  cities: Record<RegionId, { name: string; state: string }>;
   home: {
     scenes: {
       id: string;
@@ -144,9 +144,30 @@ export interface CopyBundle {
     copySummary: string;
     copied: string;
     downloadReport: string;
+    downloadKml: string;
     reviewAnswers: string;
     officialPortalsHeading: (state: string) => string;
+    portalWhatToCheck: Record<string, string>;
     disclaimer: string;
+    methodologyLink: string;
+    plainMeaningPrefix: string;
+    universalRiskHeadline: string;
+    universalRiskBody: (count: number) => string;
+    loadGeoJsonBtn: string;
+    customLayersLoaded: (n: number) => string;
+    clearGeoJsonBtn: string;
+    flaggedWord: string;
+    pendingWord: string;
+    scanner: {
+      toggleLabel: string;
+      hint: string;
+      placeholder: string;
+      loadSampleBtn: string;
+      uploadFileBtn: string;
+      clearBtn: string;
+      cleanMsg: string;
+      yearsSpanPrefix: string;
+    };
     questions: LocalizedQuestion[];
   };
   watch: {
@@ -222,6 +243,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
     cities: {
       hyderabad: { name: "Hyderabad", state: "Telangana" },
       bengaluru: { name: "Bengaluru", state: "Karnataka" },
+      universal: { name: "Any Indian City", state: "Pan-India" },
     },
     home: {
       scenes: [
@@ -349,10 +371,42 @@ export const COPY: Record<LangCode, CopyBundle> = {
       copySummary: "Copy summary for WhatsApp / family",
       copied: "Copied to clipboard",
       downloadReport: "Download summary (.json)",
+      downloadKml: "Download map packet (.kml)",
       reviewAnswers: "Review answers",
       officialPortalsHeading: (state) => `Official ${state} portals to verify directly`,
+      portalWhatToCheck: {
+        hmda_lakes: "Verify Lake ID, Preliminary/Final FTL notification, and affected Survey Numbers.",
+        ts_bhu_bharati: "Match current Pattadar name, extent, and confirm no unupdated legacy mutation lag.",
+        ts_igrs: "Pull 30-year Encumbrance Certificate and verify survey number is not in Prohibited (22A) list.",
+        ka_dishaank: "Match physical GPS point to Survey/Hissa boundary (note: does NOT show civil court disputes).",
+        ka_kaveri: "Pull online EC + cross-check physically at SRO for pre-digitization & civil court decree gaps.",
+        ka_bhoomi: "Verify latest Mutation Register (MR) entry and 11-E survey sketch for sub-divided plots.",
+        ecourts_india: "Search pending civil suits, injunction stays, and partition disputes in the local district.",
+        ngdr_india: "Check state SRO portals for 30-year Encumbrance Certificate and live mutation updates.",
+        wetlands_india: "Verify notified state wetlands, catchment rules, and municipal master plan buffers.",
+      },
       disclaimer:
         "GroundTruth runs strictly inside your browser and does not replace a certified Sub-Registrar Office search or an independent property lawyer.",
+      methodologyLink: "Spatial methodology, data limits & source (MIT)",
+      plainMeaningPrefix: "Plain meaning:",
+      universalRiskHeadline: "Universal 40-year satellite mode",
+      universalRiskBody: (count) =>
+        `Official FTL lines are not pre-loaded for this city yet (currently showing ${count} pilot outlines in Hyderabad & Bengaluru). Inspect the blue 1984–2024 water shading on the map—or load a local .geojson boundary file below to measure buffer distance directly in your browser.`,
+      loadGeoJsonBtn: "Load city boundary (.geojson)",
+      customLayersLoaded: (n) => `${n} custom boundary loaded`,
+      clearGeoJsonBtn: "Clear",
+      flaggedWord: "flagged",
+      pendingWord: "pending",
+      scanner: {
+        toggleLabel: "Optional: Scan EC or sale deed text locally in your browser",
+        hint: "Paste text from an online Encumbrance Certificate or upload a .txt/.csv extract. Zero bytes leave your phone.",
+        placeholder: "Paste EC period, remarks, 22A / court / GPA notes here to check for hidden red flags...",
+        loadSampleBtn: "Try sample risky EC text",
+        uploadFileBtn: "Choose .txt / .csv file",
+        clearBtn: "Clear",
+        cleanMsg: "No common red-flag keywords found in this text—still verify live SRO & court records.",
+        yearsSpanPrefix: "Years detected:",
+      },
       questions: [
         {
           id: "live_portal_date",
@@ -363,6 +417,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "Open Telangana Bhu Bharati with the seller present before paying even ₹10,000.",
             bengaluru: "Pull a fresh Bhoomi RTC and Mutation Register by Survey/Hissa number today.",
+            universal: "Open your state's live Revenue / Mutation portal (e.g. Bhulekh, AnyROR, Patta Chitta, Mahabhulekh) with the seller present.",
           },
         },
         {
@@ -374,6 +429,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "Pull Form 15/16 EC on IGRS Telangana and check for unregistered agreements.",
             bengaluru: "Pair Kaveri 2.0 online EC with a physical SRO search for pre-2004 deeds.",
+            universal: "Request a continuous 30-year Encumbrance Certificate and physically check Sub-Registrar index books prior to digitization.",
           },
         },
         {
@@ -385,6 +441,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "Check IGRS 22A Prohibited list and eCourts district cases by survey number.",
             bengaluru: "Search eCourts separately—Kaveri 2.0 lacks automated civil court decree sync.",
+            universal: "Search eCourts India district civil registries and check state prohibited/assigned land notifications separately.",
           },
         },
         {
@@ -396,6 +453,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "Check lakes.hmda.gov.in for FTL/buffer sketches alongside our satellite map.",
             bengaluru: "Verify Dishaank and check 30 m lake / 50 m Rajakaluve drain rules.",
+            universal: "Check the municipal Development Plan / State Wetland Atlas and verify no 1984–2024 water shading touches the plot.",
           },
         },
         {
@@ -407,6 +465,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "Verify HMDA/DTCP layout approval number; avoid verbal gram panchayat claims.",
             bengaluru: "Demand an official 11-E sketch from Mojini V3 and BDA/BMRDA layout approval.",
+            universal: "Demand an official surveyed subdivision sketch and RERA / Town Planning layout approval number.",
           },
         },
         {
@@ -418,6 +477,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "Never pay cash advance; put survey no., EC check, and a 15-day refund clause in writing.",
             bengaluru: "Pay only to the verified RTC owner's bank account against a written agreement.",
+            universal: "Pay only via bank transfer to the verified record-holder against a signed Agreement of Sale with a clear refund deadline.",
           },
         },
       ],
@@ -510,6 +570,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
     cities: {
       hyderabad: { name: "హైదరాబాద్", state: "తెలంగాణ" },
       bengaluru: { name: "బెంగళూరు", state: "కర్ణాటక" },
+      universal: { name: "భారతదేశంలో ఏ నగరమైనా", state: "భారత్" },
     },
     home: {
       scenes: [
@@ -633,9 +694,41 @@ export const COPY: Record<LangCode, CopyBundle> = {
       copySummary: "కుటుంబం / WhatsApp కోసం కాపీ చేయండి",
       copied: "కాపీ అయింది",
       downloadReport: "సారాంశం డౌన్‌లోడ్ (.json)",
+      downloadKml: "Google Earth ఫైల్ (.kml)",
       reviewAnswers: "సమాధానాలు మళ్లీ చూడండి",
       officialPortalsHeading: (state) => `నేరుగా తనిఖీ చేయాల్సిన అధికారిక ${state} పోర్టల్స్`,
+      portalWhatToCheck: {
+        hmda_lakes: "చెరువు ID, FTL నోటిఫికేషన్ మరియు ప్రభావిత సర్వే నంబర్లను సరిపోల్చండి.",
+        ts_bhu_bharati: "ప్రస్తుత పట్టాదారు పేరు, విస్తీర్ణం చూసి పెండింగ్ మ్యుటేషన్ లేదని నిర్ధారించండి.",
+        ts_igrs: "30 ఏళ్ల EC తీసి సర్వే నంబర్ 22A నిషేధిత జాబితాలో లేదని చూడండి.",
+        ka_dishaank: "GPS పాయింట్‌ను సర్వే/హిస్సా హద్దులతో సరిపోల్చండి (ఇందులో కోర్టు కేసులు కనిపించవు).",
+        ka_kaveri: "ఆన్‌లైన్ EC తో పాటు 2004 ముందు పత్రాలు, కోర్టు ఆదేశాల కోసం SRO కార్యాలయంలో చూడండి.",
+        ka_bhoomi: "తాజా మ్యుటేషన్ రిజిస్టర్ (MR) మరియు ప్లాట్ల విభజనకు 11-E స్కెచ్ చూసుకోండి.",
+        ecourts_india: "స్థానిక జిల్లా కోర్టులో సివిల్ కేసులు లేదా స్టే ఆర్డర్లు ఉన్నాయో వెతకండి.",
+        ngdr_india: "మీ రాష్ట్ర రిజిస్ట్రేషన్ పోర్టల్‌లో 30 ఏళ్ల EC మరియు లైవ్ మ్యుటేషన్ చూడండి.",
+        wetlands_india: "రాష్ట్ర వెట్‌ల్యాండ్ నియమాలు మరియు మున్సిపల్ బఫర్ జోన్ హద్దులను చూడండి.",
+      },
       disclaimer: "GroundTruth బ్రౌజర్‌లో మాత్రమే పనిచేస్తుంది. ఇది లాయర్ సలహాకు ప్రత్యామ్నాయం కాదు.",
+      methodologyLink: "ప్రాదేశిక పద్ధతి, పరిమితులు & సోర్స్ కోడ్ (MIT)",
+      plainMeaningPrefix: "సులభమైన అర్థం:",
+      universalRiskHeadline: "సార్వత్రిక 40-ఏళ్ల శాటిలైట్ మోడ్",
+      universalRiskBody: (count) =>
+        `ఈ నగరానికి అధికారిక చెరువు హద్దులు ఇంకా ముందుగా లోడ్ కాలేదు (ప్రస్తుతం హైదరాబాద్ & బెంగళూరులోని ${count} హద్దులు ఉన్నాయి). మ్యాప్‌పై నీలం రంగు 1984–2024 నీటి చరిత్ర చూడండి—లేదా మీ నగర .geojson ఫైల్‌ను బ్రౌజర్‌లోనే అప్‌లోడ్ చేయండి.`,
+      loadGeoJsonBtn: "నగర హద్దు ఫైల్ లోడ్ (.geojson)",
+      customLayersLoaded: (n) => `${n} కస్టమ్ హద్దులు లోడ్ అయ్యాయి`,
+      clearGeoJsonBtn: "తొలగించు",
+      flaggedWord: "ప్రమాదాలు",
+      pendingWord: "బాకీ",
+      scanner: {
+        toggleLabel: "ఐచ్ఛికం: మీ బ్రౌజర్‌లోనే EC లేదా పత్రాల టెక్స్ట్‌ను స్కాన్ చేయండి",
+        hint: "ఆన్‌లైన్ EC టెక్స్ట్‌ను పేస్ట్ చేయండి లేదా .txt/.csv ఫైల్ ఎంచుకోండి. ఏ సమాచారం బయటకు వెళ్లదు.",
+        placeholder: "తేదీలు, 22A, కోర్టు లేదా GPA వివరాలను ఇక్కడ పేస్ట్ చేయండి...",
+        loadSampleBtn: "నమూనా రిస్క్ EC తో పరీక్షించండి",
+        uploadFileBtn: ".txt / .csv ఎంచుకోండి",
+        clearBtn: "క్లియర్",
+        cleanMsg: "సాధారణ లోపాలు కనిపించలేదు—అయినా లైవ్ SRO మరియు కోర్టు రికార్డులు చూడండి.",
+        yearsSpanPrefix: "కనిపించిన సంవత్సరాలు:",
+      },
       questions: [
         {
           id: "live_portal_date",
@@ -645,6 +738,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "₹10,000 టోకెన్ ఇచ్చే ముందు కూడా అమ్మేవారి సమక్షంలో భూ భారతి పోర్టల్ చూడండి.",
             bengaluru: "ఈరోజే సర్వే/హిస్సా నంబర్‌తో తాజా భూమి RTC తీయండి.",
+            universal: "మీ రాష్ట్ర లైవ్ రెవెన్యూ పోర్టల్‌లో యజమాని పేరు, మ్యుటేషన్ ఈరోజే చూడండి.",
           },
         },
         {
@@ -655,6 +749,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "IGRS తెలంగాణలో Form 15/16 EC చూసి పాత అగ్రిమెంట్లు ఉన్నాయో చూడండి.",
             bengaluru: "2004 ముందు పత్రాలకు కావేరి 2.0 తో పాటు SRO కార్యాలయంలో చెక్ చేయండి.",
+            universal: "వరుసగా 30 ఏళ్ల EC తీసుకుని పాత SRO పుస్తకాల్లో కూడా చూడండి.",
           },
         },
         {
@@ -665,6 +760,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "IGRS 22A జాబితాతో పాటు eCourts లో సర్వే నంబర్ ద్వారా వెతకండి.",
             bengaluru: "eCourts లో విడిగా చూడండి—కావేరి 2.0 లో కోర్టు ఆర్డర్లు ఆటోమేటిక్‌గా రావు.",
+            universal: "జిల్లా eCourts లో సివిల్ కేసులు మరియు నిషేధిత భూముల జాబితాను విడిగా తనిఖీ చేయండి.",
           },
         },
         {
@@ -675,6 +771,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "lakes.hmda.gov.in లో FTL/బఫర్ మ్యాప్ మరియు మా శాటిలైట్ మ్యాప్ చూడండి.",
             bengaluru: "దిశాంక్‌తో పాటు 30 మీ చెరువు / 50 మీ రాజకాలువ నియమాలు చూడండి.",
+            universal: "రాష్ట్ర మాస్టర్ ప్లాన్ మరియు 1984–2024 నీటి చరిత్ర మ్యాప్‌ను సరిపోల్చండి.",
           },
         },
         {
@@ -685,6 +782,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "HMDA/DTCP లేఅవుట్ అనుమతి నంబర్ చూడండి; గ్రామ పంచాయతీ మాటలు నమ్మకండి.",
             bengaluru: "మోజిని V3 ద్వారా 11-E స్కెచ్ మరియు BDA/BMRDA అనుమతి చూడండి.",
+            universal: "అధికారిక కొలతల స్కెచ్ మరియు RERA/టౌన్ ప్లానింగ్ అనుమతి నంబర్ తీసుకోండి.",
           },
         },
         {
@@ -695,6 +793,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "నగదు ఇవ్వకండి; సర్వే నం., EC, 15 రోజుల రిఫండ్ క్లాజ్ రాతపూర్వకంగా ఉంచండి.",
             bengaluru: "RTC లో ఉన్న యజమాని బ్యాంకు ఖాతాకే అగ్రిమెంట్‌తో చెల్లించండి.",
+            universal: "రికార్డులో ఉన్న యజమాని బ్యాంకు ఖాతాకు మాత్రమే అగ్రిమెంట్‌తో చెల్లించండి.",
           },
         },
       ],
@@ -782,6 +881,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
     cities: {
       hyderabad: { name: "ಹೈದರಾಬಾದ್", state: "ತೆಲಂಗಾಣ" },
       bengaluru: { name: "ಬೆಂಗಳೂರು", state: "ಕರ್ನಾಟಕ" },
+      universal: { name: "ಭಾರತದ ಯಾವುದೇ ನಗರ", state: "ಭಾರತ" },
     },
     home: {
       scenes: [
@@ -905,9 +1005,41 @@ export const COPY: Record<LangCode, CopyBundle> = {
       copySummary: "ಕುಟುಂಬ / WhatsApp ಗಾಗಿ ಕಾಪಿ ಮಾಡಿ",
       copied: "ಕಾಪಿ ಆಗಿದೆ",
       downloadReport: "ವರದಿ ಡೌನ್‌ಲೋಡ್ (.json)",
+      downloadKml: "Google Earth ಫೈಲ್ (.kml)",
       reviewAnswers: "ಉತ್ತರಗಳನ್ನು ಮರುಪರಿಶೀಲಿಸಿ",
       officialPortalsHeading: (state) => `ನೇರವಾಗಿ ಪರಿಶೀಲಿಸಬೇಕಾದ ${state} ಪೋರ್ಟಲ್‌ಗಳು`,
+      portalWhatToCheck: {
+        hmda_lakes: "ಕೆರೆ ID, FTL ಅಧಿಸೂಚನೆ ಮತ್ತು ಸರ್ವೇ ಸಂಖ್ಯೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
+        ts_bhu_bharati: "ಪ್ರಸ್ತುತ ಮಾಲೀಕರ ಹೆಸರು ಮತ್ತು ಬಾಕಿ ಇರುವ ಮ್ಯುಟೇಶನ್ ಇಲ್ಲವೆಂದು ಖಚಿತಪಡಿಸಿ.",
+        ts_igrs: "30 ವರ್ಷಗಳ EC ಮತ್ತು 22A ನಿಷೇಧಿತ ಪಟ್ಟಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.",
+        ka_dishaank: "GPS ಬಿಂದುವನ್ನು ಸರ್ವೇ/ಹಿಸ್ಸಾ ಗಡಿಗೆ ಹೊಂದಿಸಿ ನೋಡಿ (ಕೋರ್ಟ್ ವ್ಯಾಜ್ಯ ಕಾಣುವುದಿಲ್ಲ).",
+        ka_kaveri: "ಆನ್‌ಲೈನ್ EC ಜೊತೆಗೆ 2004ರ ಹಿಂದಿನ ಪತ್ರಗಳು ಮತ್ತು ಕೋರ್ಟ್ ಆದೇಶಗಳಿಗೆ SRO ನೋಡಿ.",
+        ka_bhoomi: "ಇತ್ತೀಚಿನ ಮ್ಯುಟೇಶನ್ (MR) ಮತ್ತು ಉಪ-ವಿಭಾಗಗಳಿಗೆ 11-E ಸ್ಕೆಚ್ ಪರಿಶೀಲಿಸಿ.",
+        ecourts_india: "ಸ್ಥಳೀಯ ಜಿಲ್ಲಾ ನ್ಯಾಯಾಲಯದಲ್ಲಿ ಸಿವಿಲ್ ದಾವೆ ಅಥವಾ ತಡೆ ಆಜ್ಞೆ ಹುಡುಕಿ.",
+        ngdr_india: "ನಿಮ್ಮ ರಾಜ್ಯದ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ 30 ವರ್ಷಗಳ EC ಮತ್ತು ಲೈವ್ ಮ್ಯುಟೇಶನ್ ನೋಡಿ.",
+        wetlands_india: "ರಾಜ್ಯ ಜೌಗು ಪ್ರದೇಶದ ನಿಯಮಗಳು ಮತ್ತು ನಗರ ಬಫರ್ ಗಡಿ ಪರಿಶೀಲಿಸಿ.",
+      },
       disclaimer: "GroundTruth ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ನಡೆಯುತ್ತದೆ. ಇದು SRO ದಾಖಲೆ ಅಥವಾ ವಕೀಲರ ಸಲಹೆಗೆ ಬದಲಿಯಲ್ಲ.",
+      methodologyLink: "ಪ್ರಾದೇಶಿಕ ವಿಧಾನ, ಮಿತಿಗಳು ಮತ್ತು ಕೋಡ್ (MIT)",
+      plainMeaningPrefix: "ಸರಳ ಅರ್ಥ:",
+      universalRiskHeadline: "ಸಾರ್ವತ್ರಿಕ 40-ವರ್ಷದ ಉಪಗ್ರಹ ಮೋಡ್",
+      universalRiskBody: (count) =>
+        `ಈ ನಗರದ ಅಧಿಕೃತ ಕೆರೆ ಗಡಿಗಳು ಇನ್ನೂ ಮೊದಲೇ ಲೋಡ್ ಆಗಿಲ್ಲ (ಪ್ರಸ್ತುತ ಹೈದರಾಬಾದ್ & ಬೆಂಗಳೂರಿನಲ್ಲಿ ${count} ಗಡಿಗಳಿವೆ). ನಕ್ಷೆಯಲ್ಲಿರುವ ನೀಲಿ 1984–2024 ನೀರಿನ ಚಿತ್ರವನ್ನು ನೋಡಿ—ಅಥವಾ ನಿಮ್ಮ ನಗರದ .geojson ಫೈಲ್‌ ಅನ್ನು ಕೆಳಗೆ ಲೋಡ್ ಮಾಡಿ.`,
+      loadGeoJsonBtn: "ನಗರದ ಗಡಿ ಲೋಡ್ ಮಾಡಿ (.geojson)",
+      customLayersLoaded: (n) => `${n} ಕಸ್ಟಮ್ ಗಡಿ ಲೋಡ್ ಆಗಿದೆ`,
+      clearGeoJsonBtn: "ತೆಗೆದುಹಾಕಿ",
+      flaggedWord: "ತೊಂದರೆಗಳು",
+      pendingWord: "ಬಾಕಿ",
+      scanner: {
+        toggleLabel: "ಐಚ್ಛಿಕ: ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿಯೇ EC ಅಥವಾ ದಾಖಲೆ ಪಠ್ಯವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
+        hint: "ಆನ್‌ಲೈನ್ EC ಪಠ್ಯ ಅಂಟಿಸಿ ಅಥವಾ .txt/.csv ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ. ಯಾವುದೇ ಮಾಹಿತಿ ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ.",
+        placeholder: "ದಿನಾಂಕಗಳು, 22A, ಕೋರ್ಟ್ ಅಥವಾ GPA ಟಿಪ್ಪಣಿಗಳನ್ನು ಇಲ್ಲಿ ಅಂಟಿಸಿ...",
+        loadSampleBtn: "ನಮೂನೆ ಅಪಾಯದ EC ಪರೀಕ್ಷಿಸಿ",
+        uploadFileBtn: ".txt / .csv ಆಯ್ಕೆಮಾಡಿ",
+        clearBtn: "ತೆರವುಗೊಳಿಸಿ",
+        cleanMsg: "ಸಾಮಾನ್ಯ ಅಪಾಯದ ಪದಗಳು ಕಂಡುಬಂದಿಲ್ಲ—ಆದರೂ ಲೈವ್ SRO ಮತ್ತು ಕೋರ್ಟ್ ದಾಖಲೆ ನೋಡಿ.",
+        yearsSpanPrefix: "ಕಂಡುಬಂದ ವರ್ಷಗಳು:",
+      },
       questions: [
         {
           id: "live_portal_date",
@@ -917,6 +1049,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "₹10,000 ನೀಡುವ ಮೊದಲೂ ಮಾರಾಟಗಾರರ ಮುಂದೆಯೇ ಭೂ భారತಿ ಲೈವ್ ನೋಡಿ.",
             bengaluru: "ಇಂದೇ ಸರ್ವೇ/ಹಿಸ್ಸಾ ಸಂಖ್ಯೆಯಿಂದ ತಾಜಾ ಭೂಮಿ RTC ಪಡೆಯಿರಿ.",
+            universal: "ನಿಮ್ಮ ರಾಜ್ಯದ ಲೈವ್ ಕಂದಾಯ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಮಾಲೀಕರ ಹೆಸರು ಮತ್ತು ಮ್ಯುಟೇಶನ್ ಇಂದೇ ನೋಡಿ.",
           },
         },
         {
@@ -927,6 +1060,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "IGRS ತೆಲಂಗಾಣದಲ್ಲಿ Form 15/16 EC ಪರಿಶೀಲಿಸಿ.",
             bengaluru: "2004ರ ಹಿಂದಿನ ಪತ್ರಗಳಿಗೆ ಕಾವೇರಿ 2.0 ಜೊತೆಗೆ SRO ಕಚೇರಿಯಲ್ಲೂ ಪರಿಶೀಲಿಸಿ.",
+            universal: "ನಿರಂತರ 30 ವರ್ಷಗಳ EC ಪಡೆದು ಹಳೆಯ SRO ಪುಸ್ತಕಗಳನ್ನೂ ಪರಿಶೀಲಿಸಿ.",
           },
         },
         {
@@ -937,6 +1071,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "IGRS 22A ಪಟ್ಟಿ ಮತ್ತು eCourts ನಲ್ಲಿ ಸರ್ವೇ ನಂಬರ್ ಹುಡುಕಿ.",
             bengaluru: "eCourts ಪ್ರತ್ಯೇಕವಾಗಿ ನೋಡಿ—ಕಾವೇರಿ 2.0 ನಲ್ಲಿ ಕೋರ್ಟ್ ತಡೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಬರುವುದಿಲ್ಲ.",
+            universal: "ಜಿಲ್ಲಾ eCourts ನಲ್ಲಿ ಸಿವಿಲ್ ಪ್ರಕರಣಗಳು ಮತ್ತು ನಿಷೇಧಿತ ಭೂಮಿ ಪಟ್ಟಿಯನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ನೋಡಿ.",
           },
         },
         {
@@ -947,6 +1082,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "lakes.hmda.gov.in ಜೊತೆಗೆ ನಮ್ಮ ಉಪಗ್ರಹ ನೀರಿನ ನಕ್ಷೆ ನೋಡಿ.",
             bengaluru: "ದಿಶಾಂಕ್ ಜೊತೆಗೆ 30 ಮೀ ಕೆರೆ / 50 ಮೀ ರಾಜಕಾಲುವೆ ನಿಯಮ ಪರಿಶೀಲಿಸಿ.",
+            universal: "ನಗರದ ಮಾಸ್ಟರ್ ಪ್ಲಾನ್ ಮತ್ತು 1984–2024 ಉಪಗ್ರಹ ನೀರಿನ ಚಿತ್ರವನ್ನು ಹೋಲಿಸಿ ನೋಡಿ.",
           },
         },
         {
@@ -957,6 +1093,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "HMDA/DTCP ಅನುಮತಿ ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಿ; ಮೌಖಿಕ ಭರವಸೆ ನಂಬಬೇಡಿ.",
             bengaluru: "ಮೋಜಿನಿ V3 ಮೂಲಕ 11-E ಸ್ಕೆಚ್ ಮತ್ತು BDA/BMRDA ಅನುಮತಿ ಕೇಳಿ.",
+            universal: "ಅಧಿಕೃತ ಅಳತೆ ನಕ್ಷೆ ಮತ್ತು RERA/ಟೌನ್ ಪ್ಲಾನಿಂಗ್ ಅನುಮತಿ ಸಂಖ್ಯೆಯನ್ನು ಕೇಳಿ.",
           },
         },
         {
@@ -967,6 +1104,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "ನಗದು ಬೇಡ; ಸರ್ವೇ ನಂ., EC ಮತ್ತು 15 ದಿನದ ಮರುಪಾವತಿ ಷರತ್ತು ಬರೆಯಿಸಿ.",
             bengaluru: "RTC ಯಲ್ಲಿರುವ ಮಾಲೀಕರ ಬ್ಯಾಂಕ್ ಖಾತೆಗೆ ಮಾತ್ರ ಒಪ್ಪಂದದೊಂದಿಗೆ ಪಾವತಿಸಿ.",
+            universal: "ದಾಖಲೆಯಲ್ಲಿರುವ ಮಾಲೀಕರ ಬ್ಯಾಂಕ್ ಖಾತೆಗೆ ಮಾತ್ರ ಲಿಖಿತ ಒಪ್ಪಂದದೊಂದಿಗೆ ಪಾವತಿಸಿ.",
           },
         },
       ],
@@ -1054,6 +1192,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
     cities: {
       hyderabad: { name: "हैदराबाद", state: "तेलंगाना" },
       bengaluru: { name: "बेंगलुरु", state: "कर्नाटक" },
+      universal: { name: "भारत का कोई भी शहर", state: "अखिल भारत" },
     },
     home: {
       scenes: [
@@ -1177,9 +1316,41 @@ export const COPY: Record<LangCode, CopyBundle> = {
       copySummary: "परिवार / WhatsApp के लिए कॉपी करें",
       copied: "कॉपी हो गया",
       downloadReport: "सारांश डाउनलोड (.json)",
+      downloadKml: "Google Earth फ़ाइल (.kml)",
       reviewAnswers: "जवाब फिर देखें",
       officialPortalsHeading: (state) => `सीधे जाँचने के लिए आधिकारिक ${state} पोर्टल`,
+      portalWhatToCheck: {
+        hmda_lakes: "झील ID, FTL अधिसूचना और संबंधित सर्वे नंबर मिलाएँ।",
+        ts_bhu_bharati: "वर्तमान मालिक का नाम, रकबा और लंबित नामांतरण स्थिति जाँचें।",
+        ts_igrs: "30 साल का EC निकालें और जाँचें कि सर्वे नंबर 22A निषिद्ध सूची में तो नहीं है।",
+        ka_dishaank: "GPS बिंदु को सर्वे/हिस्सा सीमा से मिलाएँ (इसमें कोर्ट केस नहीं दिखते)।",
+        ka_kaveri: "ऑनलाइन EC के साथ 2004 से पहले के कागज़ व कोर्ट आदेश SRO में जाँचें।",
+        ka_bhoomi: "ताज़ा नामांतरण रजिस्टर (MR) और उप-विभाजन के लिए 11-E स्केच देखें।",
+        ecourts_india: "स्थानीय जिला अदालत में लंबित दीवानी विवाद या स्टे ऑर्डर खोजें।",
+        ngdr_india: "अपने राज्य के पोर्टल पर 30 साल का EC और लाइव रिकॉर्ड देखें।",
+        wetlands_india: "अधिसूचित आर्द्रभूमि नियम और शहर के बफ़र नियम मिलाएँ।",
+      },
       disclaimer: "GroundTruth केवल आपके ब्राउज़र में चलता है। यह वकील की सलाह का विकल्प नहीं है।",
+      methodologyLink: "मैप विधि, डेटा सीमाएँ व सोर्स कोड (MIT)",
+      plainMeaningPrefix: "सीधा मतलब:",
+      universalRiskHeadline: "यूनिवर्सल 40-साल सैटेलाइट मोड",
+      universalRiskBody: (count) =>
+        `इस शहर की आधिकारिक FTL सीमाएँ अभी प्री-लोड नहीं हैं (अभी हैदराबाद व बेंगलुरु की ${count} झीलें लोड हैं)। मैप पर 1984–2024 का नीला पानी देखें—या नीचे अपने शहर की .geojson फ़ाइल ब्राउज़र में लोड करें।`,
+      loadGeoJsonBtn: "शहर सीमा फ़ाइल लोड करें (.geojson)",
+      customLayersLoaded: (n) => `${n} कस्टम सीमा लोड हुई`,
+      clearGeoJsonBtn: "हटाएँ",
+      flaggedWord: "चेतावनी",
+      pendingWord: "बाकी",
+      scanner: {
+        toggleLabel: "वैकल्पिक: अपने ब्राउज़र में EC या डीड टेक्स्ट स्थानीय रूप से स्कैन करें",
+        hint: "ऑनलाइन EC टेक्स्ट पेस्ट करें या .txt/.csv चुनें। कोई डेटा आपके फ़ोन से बाहर नहीं जाता।",
+        placeholder: "तारीखें, 22A, कोर्ट स्टे या GPA नोट्स यहाँ पेस्ट करके जाँचें...",
+        loadSampleBtn: "नमूना जोखिमभरा EC आज़माएँ",
+        uploadFileBtn: ".txt / .csv चुनें",
+        clearBtn: "साफ़ करें",
+        cleanMsg: "इस टेक्स्ट में सामान्य चेतावनी शब्द नहीं मिले—फिर भी लाइव SRO और कोर्ट रिकॉर्ड जाँचें।",
+        yearsSpanPrefix: "मिले हुए वर्ष:",
+      },
       questions: [
         {
           id: "live_portal_date",
@@ -1189,6 +1360,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "₹10,000 टोकन देने से पहले भी विक्रेता के सामने भू भारती लाइव देखें।",
             bengaluru: "आज ही सर्वे/हिस्सा नंबर से ताज़ा भूमि RTC निकालें।",
+            universal: "अपने राज्य के लाइव राजस्व पोर्टल (भुलेख/महाभुलेख आदि) पर आज की स्थिति देखें।",
           },
         },
         {
@@ -1199,6 +1371,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "IGRS तेलंगाना पर Form 15/16 EC जाँचें।",
             bengaluru: "2004 से पहले के कागज़ों के लिए कावेरी 2.0 के साथ SRO दफ़्तर में जाँचें।",
+            universal: "लगातार 30 साल का EC लें और डिजिटाइज़ेशन से पहले के SRO रजिस्टर भी जाँचें।",
           },
         },
         {
@@ -1209,6 +1382,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "IGRS 22A सूची और eCourts में सर्वे नंबर से केस खोजें।",
             bengaluru: "eCourts अलग से जाँचें—कावेरी 2.0 में कोर्ट आदेश अपने आप नहीं जुड़ते।",
+            universal: "eCourts India पर जिला केस और राज्य निषिद्ध भूमि सूची अलग से जाँचें।",
           },
         },
         {
@@ -1219,6 +1393,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "lakes.hmda.gov.in के साथ हमारा सैटेलाइट मैप देखें।",
             bengaluru: "दिशांक के साथ 30 मी झील / 50 मी राजकालुवे नियम मिलाएँ।",
+            universal: "शहर के मास्टर प्लान और 1984–2024 के नीले सैटेलाइट पानी से मिलान करें।",
           },
         },
         {
@@ -1229,6 +1404,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "HMDA/DTCP लेआउट नंबर जाँचें; ग्राम पंचायत की मौखिक बातों पर न जाएँ।",
             bengaluru: "मोजिनी V3 से 11-E स्केच और BDA/BMRDA मंजूरी ज़रूर माँगें।",
+            universal: "आधिकारिक सर्वे स्केच और RERA / टाउन प्लानिंग स्वीकृति नंबर ज़रूर माँगें।",
           },
         },
         {
@@ -1239,6 +1415,7 @@ export const COPY: Record<LangCode, CopyBundle> = {
           stateNote: {
             hyderabad: "नकद बयाना न दें; सर्वे नं., EC और 15-दिन रिफंड शर्त लिखवाएँ।",
             bengaluru: "केवल RTC मालिक के बैंक खाते में लिखित एग्रीमेंट के साथ भुगतान करें।",
+            universal: "केवल सरकारी रिकॉर्ड में दर्ज मालिक के बैंक खाते में लिखित एग्रीमेंट से भुगतान करें।",
           },
         },
       ],

@@ -1,17 +1,21 @@
 export type CityId = "hyderabad" | "bengaluru";
+export type RegionId = CityId | "universal";
+
+export interface RegionPortal {
+  id: string;
+  label: string;
+  url: string;
+  whatToCheck: string;
+}
 
 export interface CityConfig {
-  id: CityId;
+  id: RegionId;
   name: string;
   state: string;
   center: [number, number]; // [lon, lat]
   zoom: number;
   legalFramework: string;
-  portals: {
-    label: string;
-    url: string;
-    whatToCheck: string;
-  }[];
+  portals: RegionPortal[];
   hotspots: {
     label: string;
     note: string;
@@ -20,7 +24,7 @@ export interface CityConfig {
   }[];
 }
 
-export const CITIES: Record<CityId, CityConfig> = {
+export const CITIES: Record<RegionId, CityConfig> = {
   hyderabad: {
     id: "hyderabad",
     name: "Hyderabad",
@@ -31,16 +35,19 @@ export const CITIES: Record<CityId, CityConfig> = {
       "HMDA G.O.Ms.No.168: FTL + 30m buffer (>=10 ha lakes), 9m buffer (<10 ha lakes), 15m+ nalas/canals (enforced by HYDRAA).",
     portals: [
       {
+        id: "hmda_lakes",
         label: "HMDA Lakes FTL Portal",
         url: "https://lakes.hmda.gov.in/",
         whatToCheck: "Verify Lake ID, Preliminary/Final FTL notification, and affected Survey Numbers.",
       },
       {
+        id: "ts_bhu_bharati",
         label: "Telangana Bhu Bharati",
         url: "https://bhubharati.telangana.gov.in/",
         whatToCheck: "Match current Pattadar name, extent, and confirm no unupdated legacy mutation lag.",
       },
       {
+        id: "ts_igrs",
         label: "IGRS Telangana (EC & 22A)",
         url: "https://registration.telangana.gov.in/",
         whatToCheck: "Pull 30-year Encumbrance Certificate and verify survey number is not in Prohibited (22A) list.",
@@ -77,16 +84,19 @@ export const CITIES: Record<CityId, CityConfig> = {
       "KTCDA / BDA RMP: Tiered lake buffer (up to 30m) + Rajakaluve stormwater drain buffers (50m primary, 25m secondary, 15m tertiary).",
     portals: [
       {
+        id: "ka_dishaank",
         label: "Dishaank (KSRSAC Survey App)",
         url: "https://landrecords.karnataka.gov.in/",
         whatToCheck: "Match physical GPS point to Survey/Hissa boundary (note: does NOT show civil court disputes).",
       },
       {
+        id: "ka_kaveri",
         label: "Kaveri 2.0 (EC & Registration)",
         url: "https://kaveri.karnataka.gov.in/",
         whatToCheck: "Pull online EC + cross-check physically at SRO for pre-digitization & civil court decree gaps.",
       },
       {
+        id: "ka_bhoomi",
         label: "Bhoomi RTC & Mojini V3 (11-E)",
         url: "https://landrecords.karnataka.gov.in/Service2/",
         whatToCheck: "Verify latest Mutation Register (MR) entry and 11-E survey sketch for sub-divided plots.",
@@ -110,6 +120,55 @@ export const CITIES: Record<CityId, CityConfig> = {
         note: "Urban lake buffer & highway drainage zone",
         lon: 77.5867,
         lat: 13.0468,
+      },
+    ],
+  },
+  universal: {
+    id: "universal",
+    name: "Any Indian City",
+    state: "Pan-India",
+    center: [78.9629, 20.5937],
+    zoom: 4.5,
+    legalFramework:
+      "Universal 40-year EC JRC satellite mode + local Wetlands (Conservation and Management) Rules 30m/zone-of-influence check. Load a custom .geojson watershed file for local boundary math.",
+    portals: [
+      {
+        id: "ecourts_india",
+        label: "eCourts India (District Cases)",
+        url: "https://services.ecourts.gov.in/ecourtindia_v6/",
+        whatToCheck: "Search pending civil suits, injunction stays, and partition disputes in the local district.",
+      },
+      {
+        id: "ngdr_india",
+        label: "NGDRS (National Land Registration)",
+        url: "https://ngdrs.gov.in/",
+        whatToCheck: "Check state SRO portals for 30-year Encumbrance Certificate and live mutation updates.",
+      },
+      {
+        id: "wetlands_india",
+        label: "India Wetlands Portal (MoEFCC)",
+        url: "https://indianwetlands.in/",
+        whatToCheck: "Verify notified state wetlands, catchment rules, and municipal master plan buffers.",
+      },
+    ],
+    hotspots: [
+      {
+        label: "Pallikaranai Marsh, Chennai",
+        note: "Seasonal wetland & drainage basin visible in 40-yr satellite layer",
+        lon: 80.2116,
+        lat: 12.9367,
+      },
+      {
+        label: "Powai Lake Edge, Mumbai",
+        note: "Urban lake margin & catchment buffer inspection",
+        lon: 72.905,
+        lat: 19.1264,
+      },
+      {
+        label: "Pashan Lake, Pune",
+        note: "Notified catchment waterbody & blue-line flood check",
+        lon: 73.7848,
+        lat: 18.5326,
       },
     ],
   },

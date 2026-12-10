@@ -12,18 +12,25 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileSearch,
   MapPin,
   Search,
   ShieldAlert,
+  Upload,
 } from "lucide-react";
-import { CITIES, CityId } from "@/data/auditRules";
+import { CITIES, RegionId } from "@/data/auditRules";
 import {
   LAKES_COLLECTION,
+  LakeFeature,
   SpatialAuditResult,
+  buildAuditKML,
   buildLakeBuffersGeoJSON,
+  detectAuditRegion,
   parseCoordinatesInput,
+  parseCustomGeoJSON,
   runSpatialAudit,
 } from "@/lib/spatialAudit";
+import { SAMPLE_RISKY_EC_TEXT, scanDocumentTextLocally } from "@/lib/documentScanner";
 import { GeocodeSuggestion, searchLocations } from "@/lib/geocode";
 import { useLanguage } from "@/components/LanguageContext";
 import TermTooltip from "@/components/TermTooltip";
@@ -42,12 +49,20 @@ export default function GuidedCheckFlow() {
   const searchParams = useSearchParams();
   const { t } = useLanguage();
 
-  const initialCity = (
-    searchParams.get("city") === "bengaluru" ? "bengaluru" : "hyderabad"
-  ) as CityId;
+  const rawCityParam = searchParams.get("city");
   const initialLat = Number.parseFloat(searchParams.get("lat") || "");
   const initialLon = Number.parseFloat(searchParams.get("lon") || "");
   const hasCoords = !Number.isNaN(initialLat) && !Number.isNaN(initialLon);
+  const initialCity: RegionId =
+    rawCityParam === "bengaluru"
+      ? "bengaluru"
+      : rawCityParam === "universal"
+      ? "universal"
+      : rawCityParam === "hyderabad"
+      ? "hyderabad"
+      : hasCoords
+      ? detectAuditRegion(initialLon, initialLat)
+      : "hyderabad";
   const paramStep = searchParams.get("step");
   const initialStep: Step =
     paramStep === "papers"
@@ -56,7 +71,7 @@ export default function GuidedCheckFlow() {
       ? "map"
       : "locate";
 
-  const [cityId, setCityId] = useState<CityId>(initialCity);
+  const [cityId, setCityId] = useState<RegionId>(initialCity);
   const [step, setStep] = useState<Step>(initialStep);
   const [pin, setPin] = useState<{ lat: number; lon: number }>({
     lat: hasCoords ? initialLat : CITIES[initialCity].hotspots[0].lat,
@@ -72,6 +87,11 @@ export default function GuidedCheckFlow() {
   const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [customLakes, setCustomLakes] = useState<LakeFeature[]>([]);
+  const [customGeoError, setCustomGeoError] = useState<string | null>(null);
+
+  const [showScanner, setShowScanner] = useState(false);
+  const [docText, setDocText] = useState("");
 
   // Map refs used cleanly in BOTH Step 1 (live preview map) and Step 2 (interactive audit map)
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -90,8 +110,19 @@ export default function GuidedCheckFlow() {
 
   const city = CITIES[cityId];
   const localizedCity = t.cities[cityId];
-  const buffersGeoJSON = useMemo(() => buildLakeBuffersGeoJSON(), []);
-  const auditResult = useMemo(() => runSpatialAudit(pin.lon, pin.lat), [pin.lon, pin.lat]);
+  const lakesGeoJSON = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: [...LAKES_COLLECTION.features, ...customLakes],
+    }),
+    [customLakes]
+  );
+  const buffersGeoJSON = useMemo(() => buildLakeBuffersGeoJSON(customLakes), [customLakes]);
+  const auditResult = useMemo(
+    () => runSpatialAudit(pin.lon, pin.lat, customLakes),
+    [pin.lon, pin.lat, customLakes]
+  );
+  const scanResult = useMemo(() => scanDocumentTextLocally(docText), [docText]);
 
   // Mount MapLibre whenever Step 1 ("locate") OR Step 2 ("map") is active
   const mapVisible = step === "locate" || step === "map";
@@ -174,7 +205,7 @@ export default function GuidedCheckFlow() {
         paint: { "line-color": "#F59E0B", "line-width": 2, "line-dasharray": [2, 2] },
       });
 
-      map.addSource("lakes-ftl", { type: "geojson", data: LAKES_COLLECTION });
+      map.addSource("lakes-ftl", { type: "geojson", data: lakesGeoJSON });
       map.addLayer({
         id: "lakes-ftl-fill",
         type: "fill",
@@ -196,6 +227,7 @@ export default function GuidedCheckFlow() {
         const ll = marker.getLngLat();
         const lat = Number(ll.lat.toFixed(5));
         const lon = Number(ll.lng.toFixed(5));
+        setCityId(detectAuditRegion(lon, lat));
         setPin({ lat, lon });
         setLocationLabel(`${lat.toFixed(4)}, ${lon.toFixed(4)}`);
         setStep("map");
@@ -205,6 +237,7 @@ export default function GuidedCheckFlow() {
         const lat = Number(e.lngLat.lat.toFixed(5));
         const lon = Number(e.lngLat.lng.toFixed(5));
         marker.setLngLat([lon, lat]);
+        setCityId(detectAuditRegion(lon, lat));
         setPin({ lat, lon });
         setLocationLabel(`${lat.toFixed(4)}, ${lon.toFixed(4)}`);
         setStep("map");
@@ -252,7 +285,16 @@ export default function GuidedCheckFlow() {
     map.setLayoutProperty("layer-jrc-water", "visibility", showWaterHistory ? "visible" : "none");
   }, [basemap, showWaterHistory, mapReady]);
 
-  const handleCityContextChange = (nextCity: CityId) => {
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const lakeSrc = map.getSource("lakes-ftl") as maplibregl.GeoJSONSource | undefined;
+    const bufSrc = map.getSource("lake-buffers") as maplibregl.GeoJSONSource | undefined;
+    if (lakeSrc) lakeSrc.setData(lakesGeoJSON);
+    if (bufSrc) bufSrc.setData(buffersGeoJSON);
+  }, [lakesGeoJSON, buffersGeoJSON, mapReady]);
+
+  const handleCityContextChange = (nextCity: RegionId) => {
     setCityId(nextCity);
     const first = CITIES[nextCity].hotspots[0];
     setPin({ lat: first.lat, lon: first.lon });
@@ -260,19 +302,42 @@ export default function GuidedCheckFlow() {
     setSuggestions([]);
   };
 
-  const selectLocation = (lat: number, lon: number, label: string, nextCity?: CityId) => {
-    if (nextCity) {
-      setCityId(nextCity);
-    } else if (lat > 15) {
-      setCityId("hyderabad");
-    } else {
-      setCityId("bengaluru");
-    }
+  const selectLocation = (lat: number, lon: number, label: string, nextCity?: RegionId) => {
+    setCityId(nextCity ?? detectAuditRegion(lon, lat));
     setPin({ lat, lon });
     setLocationLabel(label);
     setSuggestions([]);
     setSearchError(null);
     setStep("map");
+  };
+
+  const handleLoadCustomGeoJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setCustomGeoError(null);
+    const raw = await file.text();
+    const res = parseCustomGeoJSON(raw);
+    if (res.error) {
+      setCustomGeoError(res.error);
+      return;
+    }
+    setCustomLakes(res.features);
+    const first = res.features[0]?.properties;
+    if (first) {
+      setPin({ lat: first.lat, lon: first.lon });
+      setLocationLabel(`${first.name} (${first.city})`);
+      setStep("map");
+    }
+  };
+
+  const handleUploadDocFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const raw = await file.text();
+    setDocText(raw.slice(0, 50000));
+    setShowScanner(true);
   };
 
   const handleSearch = async (e: React.FormEvent) => {
@@ -328,7 +393,15 @@ export default function GuidedCheckFlow() {
     setAnswers((prev) => ({ ...prev, [currentQ.id]: val }));
   };
 
+  const isUniversalSatelliteFallback =
+    cityId === "universal" &&
+    auditResult.riskLevel === "outside_mapped" &&
+    customLakes.length === 0;
+
   const localizedRiskBody = useMemo(() => {
+    if (isUniversalSatelliteFallback) {
+      return t.check.universalRiskBody(auditResult.mappedLakeCount);
+    }
     const lakeName = auditResult.nearestLake?.name ?? "Lake";
     const dist = auditResult.distanceMeters ?? 0;
     if (auditResult.riskLevel === "inside_ftl") return t.check.riskBodies.inside_ftl(lakeName);
@@ -337,22 +410,34 @@ export default function GuidedCheckFlow() {
     }
     if (auditResult.riskLevel === "watch_zone") return t.check.riskBodies.watch_zone(lakeName, dist);
     return t.check.riskBodies.outside_mapped(lakeName, dist, auditResult.mappedLakeCount);
-  }, [auditResult, t]);
+  }, [auditResult, isUniversalSatelliteFallback, t]);
 
   const buildWhatsAppSummary = () => {
     const statusLine = answerStats.ready
       ? t.check.readyTitle
-      : `${t.check.holdTitle} (${answerStats.flagged} flagged, ${answerStats.pending} pending)`;
+      : `${t.check.holdTitle} (${answerStats.flagged} ${t.check.flaggedWord}, ${answerStats.pending} ${t.check.pendingWord})`;
     const unmet = questions
       .filter((q) => answers[q.id] !== "pass")
       .map((q, i) => `${i + 1}. ${q.loopholeExposed}`)
       .join("\n");
+    const riskSummaryText = isUniversalSatelliteFallback
+      ? t.check.universalRiskHeadline
+      : `${t.check.riskHeadlines[auditResult.riskLevel]} (${auditResult.distanceMeters ?? "?"} m)`;
 
     return `GroundTruth (${localizedCity.name}, ${localizedCity.state})\n${t.check.verdictLocationPrefix} ${locationLabel} (${pin.lat.toFixed(
       4
-    )}, ${pin.lon.toFixed(4)})\n${t.check.riskHeadlines[auditResult.riskLevel]} (${
-      auditResult.distanceMeters ?? "?"
-    } m)\n${statusLine}${unmet ? `\n\n${unmet}` : ""}`;
+    )}, ${pin.lon.toFixed(4)})\n${riskSummaryText}\n${statusLine}${unmet ? `\n\n${unmet}` : ""}`;
+  };
+
+  const handleDownloadKml = () => {
+    const kml = buildAuditKML(auditResult);
+    const blob = new Blob([kml], { type: "application/vnd.google-earth.kml+xml" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `groundtruth-pin-${cityId}.kml`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleCopySummary = async () => {
@@ -384,7 +469,9 @@ export default function GuidedCheckFlow() {
   };
 
   const riskStyle = RISK_STYLES[auditResult.riskLevel];
-  const riskHeadline = t.check.riskHeadlines[auditResult.riskLevel];
+  const riskHeadline = isUniversalSatelliteFallback
+    ? t.check.universalRiskHeadline
+    : t.check.riskHeadlines[auditResult.riskLevel];
   const stepOrder: Step[] = ["locate", "map", "papers"];
 
   return (
@@ -439,13 +526,13 @@ export default function GuidedCheckFlow() {
                     <span className="type-meta font-semibold text-[#474F59]">
                       {t.check.cityContextLabel}
                     </span>
-                    <div className="inline-flex rounded-lg bg-[#F2EEE6] p-0.5 type-meta">
-                      {(["hyderabad", "bengaluru"] as CityId[]).map((id) => (
+                    <div className="inline-flex flex-wrap rounded-lg bg-[#F2EEE6] p-0.5 type-meta">
+                      {(["hyderabad", "bengaluru", "universal"] as RegionId[]).map((id) => (
                         <button
                           key={id}
                           type="button"
                           onClick={() => handleCityContextChange(id)}
-                          className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                             cityId === id
                               ? "bg-[#11161B] text-white"
                               : "text-[#474F59] hover:text-[#11161B]"
@@ -554,19 +641,23 @@ export default function GuidedCheckFlow() {
                     <div className="bg-white/90 rounded-xl p-3">
                       <dt className="text-[#666E78]">{t.check.nearestLakeLabel}</dt>
                       <dd className="mt-0.5 type-body font-semibold text-[#11161B]">
-                        {auditResult.nearestLake ? auditResult.nearestLake.name : "—"}
+                        {!isUniversalSatelliteFallback && auditResult.nearestLake
+                          ? auditResult.nearestLake.name
+                          : "—"}
                       </dd>
                     </div>
                     <div className="bg-white/90 rounded-xl p-3">
                       <dt className="text-[#666E78]">{t.check.distanceLabel}</dt>
                       <dd className="mt-0.5 type-body font-semibold font-mono tabular-nums text-[#11161B]">
-                        {auditResult.distanceMeters !== null ? `${auditResult.distanceMeters} m` : "—"}
+                        {!isUniversalSatelliteFallback && auditResult.distanceMeters !== null
+                          ? `${auditResult.distanceMeters} m`
+                          : "—"}
                       </dd>
                     </div>
                   </dl>
 
                   <div className="mt-4 type-meta text-[#474F59]">
-                    Plain meaning:{" "}
+                    {t.check.plainMeaningPrefix}{" "}
                     <TermTooltip term={t.terms.ftlLabel} explanation={t.terms.ftlTip} />{" "}
                     &amp;{" "}
                     <TermTooltip term={t.terms.bufferLabel} explanation={t.terms.bufferTip} />
@@ -678,7 +769,39 @@ export default function GuidedCheckFlow() {
               </div>
             </div>
 
-            <p className="type-meta text-[#666E78]">{t.check.tapPinHint}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="type-meta text-[#666E78]">{t.check.tapPinHint}</p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="btn-tactile min-h-9 inline-flex items-center gap-1.5 rounded-lg border border-[rgba(17,22,27,0.18)] bg-white hover:bg-[#F2EEE6] px-3 py-1.5 type-meta font-semibold text-[#11161B] cursor-pointer">
+                  <Upload className="w-3.5 h-3.5 text-[#0D5C54]" aria-hidden="true" />
+                  <span>{t.check.loadGeoJsonBtn}</span>
+                  <input
+                    type="file"
+                    accept=".geojson,.json,application/geo+json,application/json"
+                    onChange={handleLoadCustomGeoJson}
+                    className="sr-only"
+                  />
+                </label>
+
+                {customLakes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCustomLakes([])}
+                    className="min-h-9 inline-flex items-center gap-1.5 rounded-lg bg-[#E7F0EE] px-2.5 py-1 type-meta font-semibold text-[#0D5C54] cursor-pointer"
+                  >
+                    <span>{t.check.customLayersLoaded(customLakes.length)}</span>
+                    <span className="underline">{t.check.clearGeoJsonBtn}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {customGeoError && (
+              <p role="alert" className="type-meta text-red-700 font-medium">
+                {customGeoError}
+              </p>
+            )}
           </div>
         </section>
       )}
@@ -800,6 +923,99 @@ export default function GuidedCheckFlow() {
               )}
             </div>
           </div>
+
+          {/* Client-Side Zero-Upload Paper / EC Red-Flag Scanner */}
+          <div className="mt-6 rounded-2xl border border-[rgba(17,22,27,0.14)] bg-[#FAF8F4] p-5">
+            <button
+              type="button"
+              onClick={() => setShowScanner((v) => !v)}
+              aria-expanded={showScanner}
+              className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 type-body font-semibold text-[#11161B]">
+                <FileSearch className="w-4 h-4 text-[#0D5C54] shrink-0" aria-hidden="true" />
+                <span>{t.check.scanner.toggleLabel}</span>
+              </span>
+              <span className="type-meta font-semibold text-[#0D5C54]">
+                {showScanner ? "−" : "+"}
+              </span>
+            </button>
+
+            {showScanner && (
+              <div className="mt-4 space-y-3">
+                <p className="type-meta text-[#474F59]">{t.check.scanner.hint}</p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDocText(SAMPLE_RISKY_EC_TEXT)}
+                    className="btn-tactile min-h-9 rounded-lg border border-[rgba(17,22,27,0.2)] bg-white hover:bg-[#F2EEE6] px-3 py-1.5 type-meta font-semibold text-[#11161B] cursor-pointer"
+                  >
+                    {t.check.scanner.loadSampleBtn}
+                  </button>
+
+                  <label className="btn-tactile min-h-9 inline-flex items-center gap-1.5 rounded-lg border border-[rgba(17,22,27,0.2)] bg-white hover:bg-[#F2EEE6] px-3 py-1.5 type-meta font-semibold text-[#11161B] cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t.check.scanner.uploadFileBtn}</span>
+                    <input
+                      type="file"
+                      accept=".txt,.csv,.html,.json,text/plain"
+                      onChange={handleUploadDocFile}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  {docText && (
+                    <button
+                      type="button"
+                      onClick={() => setDocText("")}
+                      className="type-meta text-[#666E78] hover:text-[#11161B] underline px-2 py-1 cursor-pointer"
+                    >
+                      {t.check.scanner.clearBtn}
+                    </button>
+                  )}
+                </div>
+
+                <textarea
+                  rows={4}
+                  value={docText}
+                  onChange={(e) => setDocText(e.target.value)}
+                  placeholder={t.check.scanner.placeholder}
+                  className="w-full rounded-xl border border-[rgba(17,22,27,0.18)] bg-white p-3 type-meta text-[#11161B]"
+                />
+
+                {docText.trim().length > 0 && (
+                  <div className="space-y-2.5 pt-1">
+                    {scanResult.yearsFound.length > 0 && (
+                      <p className="type-meta font-mono text-[#474F59]">
+                        {t.check.scanner.yearsSpanPrefix} {scanResult.yearsFound.join(", ")}
+                      </p>
+                    )}
+
+                    {scanResult.findings.length === 0 ? (
+                      <p className="type-meta text-[#0D5C54] bg-[#E7F0EE] rounded-xl p-3">
+                        {t.check.scanner.cleanMsg}
+                      </p>
+                    ) : (
+                      scanResult.findings.map((finding) => (
+                        <div
+                          key={finding.id}
+                          className={`rounded-xl p-3 border type-meta ${
+                            finding.severity === "critical"
+                              ? "bg-red-50 border-red-200 text-red-950"
+                              : "bg-amber-50 border-amber-200 text-amber-950"
+                          }`}
+                        >
+                          <p className="font-semibold">{finding.title}</p>
+                          <p className="mt-0.5 text-opacity-90">{finding.detail}</p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
       )}
 
@@ -863,6 +1079,15 @@ export default function GuidedCheckFlow() {
 
               <button
                 type="button"
+                onClick={handleDownloadKml}
+                className="btn-tactile min-h-11 inline-flex items-center gap-2 rounded-xl border border-[rgba(17,22,27,0.2)] bg-white hover:bg-[#F2EEE6] text-[#11161B] px-4 py-2.5 type-meta font-semibold cursor-pointer"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>{t.check.downloadKml}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
                   setQIndex(0);
                   setStep("papers");
@@ -891,15 +1116,27 @@ export default function GuidedCheckFlow() {
                     <span>{p.label}</span>
                     <ExternalLink className="w-3.5 h-3.5 text-[#0D5C54]" aria-hidden="true" />
                   </div>
-                  <p className="mt-1.5 type-meta text-[#474F59]">{p.whatToCheck}</p>
+                  <p className="mt-1.5 type-meta text-[#474F59]">
+                    {t.check.portalWhatToCheck[p.id] ?? p.whatToCheck}
+                  </p>
                 </a>
               ))}
             </div>
           </div>
 
-          <div className="mt-6 flex items-start gap-2 type-meta text-[#666E78]">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{t.check.disclaimer}</span>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 type-meta text-[#666E78]">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{t.check.disclaimer}</span>
+            </div>
+            <a
+              href="https://github.com/vashishtaparikipandla/Groundtruth#spatial-methodology--known-limitations"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-[#11161B]"
+            >
+              {t.check.methodologyLink}
+            </a>
           </div>
         </section>
       )}
