@@ -1,0 +1,34 @@
+1:"$Sreact.fragment"
+2:"/Groundtruth/_next/static/chunks/1xxz5t0uzl6og.js"
+3:"/Groundtruth/_next/static/chunks/1o31clxsev40b.js"
+4:I[24179,["$2","$3"],"default"]
+5:"LanguageProvider"
+6:I[38228,["$2","$3"],"$5"]
+7:I[39756,["$2","$3"],"default"]
+8:I[37457,["$2","$3"],"default"]
+c:"/Groundtruth/_next/static/chunks/2xdu-0wthni_f.js"
+d:"/Groundtruth/_next/static/chunks/3enbm2h8j7tbi.js"
+e:"/Groundtruth/_next/static/chunks/2wkkllnwlh_zp.js"
+f:"/Groundtruth/_next/static/chunks/1svwbox914x6w.js"
+10:"/Groundtruth/_next/static/chunks/3aru1yx53r1l7.js"
+11:I[36852,["$2","$3","$c","$d","$e","$f","$10"],"default"]
+12:"$Sreact.suspense"
+13:I[38479,["$2","$3","$c","$d","$e","$f","$10"],"default"]
+14:I[97367,["$2","$3"],"OutletBoundary"]
+16:"ViewportBoundary"
+17:I[97367,["$2","$3"],"$16"]
+19:"MetadataBoundary"
+1a:I[97367,["$2","$3"],"$19"]
+1c:I[68027,["$2","$3"],"default",1]
+:HL["/Groundtruth/_next/static/chunks/41t8orcg5_w0u.css","style"]
+:HL["/Groundtruth/_next/static/chunks/26vjlrch_7ebw.css","style"]
+:HC["/",""]
+a:X
+b:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","div",null,{"className":"min-h-screen flex flex-col","children":[["$","$L11",null,{}],["$","main",null,{"id":"main-content","className":"flex-1","children":["$","$12",null,{"fallback":["$","div",null,{"className":"max-w-5xl mx-auto px-5 sm:px-8 py-12 text-sm text-[#4A525D]","children":"Loading spatial audit..."}],"children":["$","$L13",null,{}]}]}]]}],[["$","script","script-0",{"src":"/Groundtruth/_next/static/chunks/2xdu-0wthni_f.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/Groundtruth/_next/static/chunks/3enbm2h8j7tbi.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/Groundtruth/_next/static/chunks/2wkkllnwlh_zp.js","async":true,"nonce":"$undefined"}],["$","script","script-3",{"src":"/Groundtruth/_next/static/chunks/1svwbox914x6w.js","async":true,"nonce":"$undefined"}],["$","script","script-4",{"src":"/Groundtruth/_next/static/chunks/3aru1yx53r1l7.js","async":true,"nonce":"$undefined"}]],["$","$L14",null,{"children":["$","$12",null,{"name":"Next.MetadataOutlet","children":"$@15"}]}]]}],"p":false,"v":null}}]]
+9:[["children",{"s":"check","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L7",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L8",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$a"},"c":"$Qb"}]]
+0:{"P":null,"c":["","check",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/Groundtruth/_next/static/chunks/41t8orcg5_w0u.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/Groundtruth/_next/static/chunks/26vjlrch_7ebw.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/Groundtruth/_next/static/chunks/1xxz5t0uzl6og.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/Groundtruth/_next/static/chunks/1o31clxsev40b.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","className":"h-full","children":["$","body",null,{"className":"min-h-full flex flex-col","children":[["$","a",null,{"href":"#main-content","className":"skip-link","children":"Skip to main content"}],["$","$L4",null,{}],["$","$L6",null,{"children":["$","$L7",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L8",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]}]]}],"p":false,"v":null},"c":"$Q9"},"h":{"r":["$","$1","h",{"children":[null,["$","$L17",null,{"children":"$L18"}],["$","$L1a",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$12",null,{"name":"Next.Metadata","children":"$L1b"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$1c",[["$","link","0",{"rel":"stylesheet","href":"/Groundtruth/_next/static/chunks/41t8orcg5_w0u.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","link","1",{"rel":"stylesheet","href":"/Groundtruth/_next/static/chunks/26vjlrch_7ebw.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"K0Hi43ezDRdyQ08eCu3LN"}
+a:C
+18:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+1d:I[27201,["$2","$3"],"IconMark"]
+15:null
+1b:[["$","title","0",{"children":"GroundTruth — Check the Land Before You Pay"}],["$","meta","1",{"name":"description","content":"Free, open-source spatial and title-audit tool helping Indian families verify lake boundaries, 40-year satellite water history, and land-portal loopholes before paying an advance."}],["$","link","2",{"rel":"icon","href":"/Groundtruth/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1d","3",{}]]
