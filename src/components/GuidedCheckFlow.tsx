@@ -452,6 +452,7 @@ export default function GuidedCheckFlow() {
       generatedAt: new Date().toISOString(),
       location: { label: locationLabel, lat: pin.lat, lon: pin.lon, city: city.name, state: city.state },
       spatialAudit: auditResult,
+      documentScan: scanResult.wordCount > 0 ? scanResult : null,
       paperAuditVerdict: answerStats,
       checks: questions.map((q) => ({
         question: q.title,
@@ -475,7 +476,7 @@ export default function GuidedCheckFlow() {
   const stepOrder: Step[] = ["locate", "map", "papers"];
 
   return (
-    <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
+    <div className="w-full max-w-6xl mx-auto px-5 sm:px-8 py-8 sm:py-12 overflow-x-hidden">
       {/* Clean Stepper */}
       <nav aria-label="Check progress" className="mb-8">
         <ol className="flex flex-wrap items-center gap-2 sm:gap-4 type-meta">
@@ -512,10 +513,10 @@ export default function GuidedCheckFlow() {
       {mapVisible && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
           {/* LEFT PANEL: Step 1 Search OR Step 2 Verdict */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 min-w-0">
             {step === "locate" ? (
               <div>
-                <h1 className="type-title text-[#11161B]">{t.check.step1Title}</h1>
+                <h1 className="type-title text-[#11161B] break-words">{t.check.step1Title}</h1>
                 <p id="place-search-hint" className="mt-2.5 type-body text-[#474F59]">
                   {t.check.step1Hint}
                 </p>
@@ -625,7 +626,7 @@ export default function GuidedCheckFlow() {
             ) : (
               <div>
                 <div className="flex items-center justify-between gap-3 mb-4">
-                  <h1 className="type-title text-[#11161B]">{t.check.step2Title}</h1>
+                  <h1 className="type-title text-[#11161B] break-words">{t.check.step2Title}</h1>
                 </div>
 
                 <div className={`rounded-2xl p-5 sm:p-6 ${riskStyle.bg}`}>
@@ -676,10 +677,10 @@ export default function GuidedCheckFlow() {
                     <button
                       type="button"
                       onClick={() => setStep("papers")}
-                      className="btn-tactile min-h-12 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0D5C54] hover:bg-[#09453E] text-white px-5 py-3 type-body font-semibold cursor-pointer"
+                      className="btn-tactile min-h-12 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0D5C54] hover:bg-[#09453E] text-white px-4 py-3 text-center whitespace-normal break-words type-body font-semibold cursor-pointer"
                     >
                       <span>{t.check.nextToPapers}</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                     </button>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -688,7 +689,7 @@ export default function GuidedCheckFlow() {
                         onClick={() => setStep("locate")}
                         className="min-h-10 inline-flex items-center gap-1.5 type-meta font-medium text-[#474F59] hover:text-[#11161B] cursor-pointer"
                       >
-                        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         {t.check.backToLocation}
                       </button>
 
@@ -696,10 +697,10 @@ export default function GuidedCheckFlow() {
                         href={city.portals[0].url}
                         target="_blank"
                         rel="noreferrer"
-                        className="min-h-10 inline-flex items-center gap-1.5 type-meta font-semibold text-[#0D5C54] hover:underline"
+                        className="min-h-10 inline-flex items-center gap-1.5 type-meta font-semibold text-[#0D5C54] hover:underline break-words max-w-full"
                       >
-                        {t.check.verifyPortalPrefix} {city.portals[0].label}
-                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{t.check.verifyPortalPrefix} {city.portals[0].label}</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       </a>
                     </div>
                   </div>
@@ -709,7 +710,7 @@ export default function GuidedCheckFlow() {
           </div>
 
           {/* RIGHT PANEL: Live Satellite + 40-Year Water Map (Visible in BOTH Step 1 preview & Step 2 audit!) */}
-          <div className="lg:col-span-7 flex flex-col gap-3">
+          <div className="lg:col-span-7 min-w-0 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="type-meta font-medium text-[#474F59]">
                 {step === "locate"
@@ -753,17 +754,21 @@ export default function GuidedCheckFlow() {
 
             <div className="relative w-full h-[440px] sm:h-[540px] rounded-2xl overflow-hidden bg-stone-200 border border-[rgba(17,22,27,0.12)]">
               <div ref={mapContainerRef} className="w-full h-full" />
-              <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-xs rounded-lg px-3 py-2 type-meta text-[#383F48] shadow-sm space-y-1">
+              <div className="absolute top-3 left-3 max-w-[calc(100%-3.5rem)] bg-white/95 backdrop-blur-xs rounded-lg px-3 py-2 type-meta text-[#383F48] shadow-sm space-y-1">
+                {!isUniversalSatelliteFallback && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 shrink-0 rounded-xs bg-[#0D5C54]/50 border border-[#14B8A6] inline-block" />
+                      <span>{t.check.legendLake}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 shrink-0 rounded-xs bg-amber-500/30 border border-dashed border-amber-500 inline-block" />
+                      <span>{t.check.legendBuffer}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#0D5C54]/50 border border-[#14B8A6] inline-block" />
-                  <span>{t.check.legendLake}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-amber-500/30 border border-dashed border-amber-500 inline-block" />
-                  <span>{t.check.legendBuffer}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-indigo-700/70 inline-block" />
+                  <span className="w-2.5 h-2.5 shrink-0 rounded-xs bg-indigo-700/70 inline-block" />
                   <span>{t.check.legendWater}</span>
                 </div>
               </div>
@@ -1025,6 +1030,7 @@ export default function GuidedCheckFlow() {
           <div
             className={`rounded-2xl p-6 sm:p-8 ${
               answerStats.ready &&
+              scanResult.riskSummary !== "high" &&
               auditResult.riskLevel !== "inside_ftl" &&
               auditResult.riskLevel !== "inside_buffer"
                 ? "bg-[#E8F2EF]"
@@ -1033,6 +1039,7 @@ export default function GuidedCheckFlow() {
           >
             <div className="flex items-start gap-3">
               {answerStats.ready &&
+              scanResult.riskSummary !== "high" &&
               auditResult.riskLevel !== "inside_ftl" &&
               auditResult.riskLevel !== "inside_buffer" ? (
                 <CheckCircle2 className="w-6 h-6 text-[#0D5C54] shrink-0 mt-1" aria-hidden="true" />
@@ -1042,6 +1049,7 @@ export default function GuidedCheckFlow() {
               <div>
                 <h1 className="type-title text-[#11161B]">
                   {answerStats.ready &&
+                  scanResult.riskSummary !== "high" &&
                   auditResult.riskLevel !== "inside_ftl" &&
                   auditResult.riskLevel !== "inside_buffer"
                     ? t.check.readyTitle
@@ -1057,6 +1065,21 @@ export default function GuidedCheckFlow() {
                 </p>
               </div>
             </div>
+
+            {scanResult.findings.length > 0 && (
+              <div className="mt-5 rounded-xl bg-white/85 border border-red-200 p-4 space-y-2">
+                <p className="type-meta font-semibold text-red-900">
+                  {t.check.scanner.toggleLabel} ({scanResult.findings.length})
+                </p>
+                <ul className="list-disc pl-5 space-y-1 type-meta text-red-950">
+                  {scanResult.findings.map((f) => (
+                    <li key={f.id}>
+                      <strong>{f.title}:</strong> {f.detail}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="mt-6 flex flex-wrap gap-3">
               <button
